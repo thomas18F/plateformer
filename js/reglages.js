@@ -37,10 +37,11 @@ const POKEDEX = [
   { id: "fantominus", l: 28, h: 28, pv: 16, vitesse: 50, attaque: 5, defense: 5, types: ["spectre", "poison", "vol"], valeur: 2 }, // boule de gaz sombre dans un halo violet : elle flotte
   { id: "arcko", l: 22, h: 28, pv: 18, vitesse: 80, attaque: 10, defense: 5, types: ["plante"], valeur: 4 },                 // petit gecko vert, ventre rouge, grande queue en feuille
   { id: "tiplouf", l: 22, h: 26, pv: 22, vitesse: 50, attaque: 10, defense: 7, types: ["eau"], valeur: 4 },                  // petit pingouin bleu, tête bleu foncé : lent mais solide
+  { id: "onix", l: 64, h: 64, pv: 30, vitesse: 30, attaque: 10, defense: 12, types: ["roche", "sol"], valeur: 6 },          // grand serpent de rochers gris, corne sur la tête : très lent, mais très solide
 ];
 
 // Le Pokémon que l'on joue : un id du POKEDEX. Sa taille, ses PV, ses types et son dessin viennent de sa fiche.
-const POKEMON_JOUEUR = "tiplouf";
+const POKEMON_JOUEUR = "onix";
 
 // Les tirs (du Pokémon et des ennemis)
 // Capacités disponibles dans le jeu : description indépendante des utilisateurs.

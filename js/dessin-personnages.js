@@ -178,6 +178,7 @@ const DESSINS_POKEMON = {
   fantominus: dessinerFantominus,
   arcko: dessinerArcko,
   tiplouf: dessinerTiplouf,
+  onix: dessinerOnix,
 };
 
 function dessinerEnnemi(e) {
@@ -763,6 +764,113 @@ function dessinerBrasArcko(x, y, main, couleur, contour) {
   ajouterEllipse(main.x + 1.3, main.y + 0.3, 0.9, 0.9);
   ajouterEllipse(main.x + 0.4, main.y + 1.2, 0.9, 0.9);
   remplirAvecContour(couleur, contour, 1);
+}
+
+// L'Onix : un grand serpent fait de rochers gris à facettes, enfilés comme un collier, de plus en plus petits vers la queue.
+// La tête anguleuse est levée devant : une longue corne pointue sur le dessus, des yeux plissés l'air méchant,
+// et une large bouche ouverte. Le corps fait une arche derrière la tête, puis la queue revient par terre sous elle (hitbox 64 × 64)
+function dessinerOnix(pose) {
+  const ROCHE = "#a6a6b8";
+  const ROCHE_CLAIRE = "#c9c9d7"; // les facettes éclairées, en haut
+  const ROCHE_FONCEE = "#80809a"; // les facettes dans l'ombre, en bas : un peu bleutées
+  const CONTOUR = "#35353f";
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.scale(pose.sens, 1); // regarde dans le sens de la marche
+
+  // Un chemin fermé qui passe par tous ces points [x, y]
+  const polygone = (points) => {
+    ctx.beginPath();
+    points.forEach(([x, y], k) => (k === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+    ctx.closePath();
+  };
+
+  // Un rocher à facettes, de centre (x, y) et d'environ r px de rayon.
+  // « graine » choisit sa forme : chaque rocher a ses bosses à lui, les mêmes à chaque image.
+  const rocher = (x, y, r, graine) => {
+    const sommets = [];
+    for (let k = 0; k < 7; k++) {
+      const angle = (graine * 0.9 + (k / 7) * Math.PI * 2) % (Math.PI * 2);
+      const rayon = r * (1 + 0.12 * Math.sin(graine * 2.3 + k * 1.9));
+      sommets.push({ x: x + Math.cos(angle) * rayon, y: y + Math.sin(angle) * rayon, angle });
+    }
+    sommets.sort((a, b) => a.angle - b.angle); // dans l'ordre du tour : ceux du bas se suivent, ceux du haut aussi
+    polygone(sommets.map((s) => [s.x, s.y]));
+    remplirAvecContour(ROCHE, CONTOUR, 1.6);
+    // Une facette : un éventail entre un point près du centre et des sommets qui se suivent
+    const facette = (liste, cx, cy, couleur) => {
+      if (liste.length < 2) return;
+      polygone([[cx, cy], ...liste.map((s) => [s.x, s.y])]);
+      ctx.fillStyle = couleur;
+      ctx.fill();
+    };
+    facette(sommets.filter((s) => Math.sin(s.angle) < -0.2), x - r * 0.1, y - r * 0.2, ROCHE_CLAIRE);
+    facette(sommets.filter((s) => Math.sin(s.angle) > 0.35), x + r * 0.1, y + r * 0.35, ROCHE_FONCEE);
+  };
+
+  if (pose.ecrase) {
+    // écrasé : il ne reste qu'un tas de rochers par terre
+    [[-17, -4, 4.5], [-8.5, -5, 5.5], [1, -5.5, 6], [10, -4.5, 5], [17, -3.5, 3.5]]
+      .forEach(([x, y, r], i) => rocher(x, y, r, i + 1));
+    return;
+  }
+
+  // Il ondule en avançant : chaque rocher se soulève un peu après celui qui le suit vers la tête
+  const t = pose.anim * 4;
+  const soulevement = (i) => -(Math.sin(t - i * 0.8) + 1) * 0.8;
+
+  // Le corps, du cou au bout de la queue : [x, y, rayon] du centre de chaque rocher.
+  // On le dessine en partant de la queue : les gros rochers près de la tête passent devant.
+  const corps = [
+    [-3, -47, 10], [-14, -49, 10.5], [-22.5, -40, 9.5], [-24, -28.5, 8.5], [-21, -17.5, 7.5], [-14, -9, 7],
+    [-5, -6, 6], [3.5, -5, 5], [10.5, -4, 4], [16, -3, 3], [20.5, -2, 2.2], [24, -1.5, 1.6],
+  ];
+  for (let i = corps.length - 1; i >= 0; i--) {
+    const [x, y, r] = corps[i];
+    rocher(x, y + soulevement(i), r, i + 1);
+  }
+
+  // La tête, qui suit le mouvement du cou
+  ctx.save();
+  ctx.translate(0, soulevement(-1));
+
+  // La corne : longue, fine et pointue, un peu penchée vers l'arrière (sa base est cachée sous le crâne)
+  polygone([[8.5, -47], [5.5, -62.5], [14, -49]]);
+  remplirAvecContour(ROCHE_CLAIRE, CONTOUR, 1.6);
+  polygone([[5.5, -62.5], [14, -49], [11, -48]]); // son côté dans l'ombre
+  ctx.fillStyle = ROCHE;
+  ctx.fill();
+
+  // Le crâne et la mâchoire, d'un seul bloc anguleux
+  polygone([[3, -46], [13, -51], [25, -44.5], [30, -39.5], [31, -34], [27, -30.5], [25, -27.5], [11, -28], [2, -35]]);
+  remplirAvecContour(ROCHE, CONTOUR, 1.8);
+  // le dessus de la tête, éclairé, jusqu'à l'arête qui descend de la corne au museau
+  polygone([[3, -46], [13, -51], [25, -44.5], [30, -39.5], [28.5, -38], [14, -45], [4, -42]]);
+  ctx.fillStyle = ROCHE_CLAIRE;
+  ctx.fill();
+  // le dessous de la mâchoire, dans l'ombre
+  polygone([[16, -33], [27, -30.5], [25, -27.5], [11, -28], [5, -32]]);
+  ctx.fillStyle = ROCHE_FONCEE;
+  ctx.fill();
+
+  // La bouche grande ouverte
+  polygone([[30.5, -34.3], [17, -33.5], [27, -30.8]]);
+  ctx.fillStyle = "#1c1c22";
+  ctx.fill();
+
+  // L'œil plissé, sous un sourcil qui descend vers le museau : il a l'air méchant
+  polygone([[14.5, -41], [23.5, -38.8], [21.5, -36.8], [15.5, -37.8]]);
+  remplirAvecContour("#fff", CONTOUR, 1.2);
+  ctx.fillStyle = "#1c1c22";
+  ellipse(20.5, -38.2, 1.3, 1.3);
+  ctx.beginPath();
+  ctx.moveTo(13.5, -42.6);
+  ctx.lineTo(24.5, -39.6);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = CONTOUR;
+  ctx.stroke();
+
+  ctx.restore();
 }
 
 function dessinerEffets() {

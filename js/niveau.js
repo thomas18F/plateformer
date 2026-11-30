@@ -30,6 +30,10 @@
 //                  Touché par anti-air, il perd son type vol et tombe : il marche alors comme les autres.
 //                  Il va bien avec la capacité "balle-ombre".
 //   "arcko"      : petit gecko vert, tient dans sa case (comme le joueur). Rapide : il marche plus vite que les autres.
+//   "onix"       : grand serpent de rochers, 2 cases de haut et 2 de large. Il est centré sur sa case et déborde
+//                  sur la case du dessus et d'une demi-case à gauche et à droite : laisse ces cases vides.
+//                  Très lent et très solide (grosse défense), mais l'eau lui fait très mal : ×4, car il est roche et sol.
+//                  Il va bien avec la capacité "charge".
 // « capacite » choisit son tir (voir CAPACITES dans reglages.js).
 //
 // « fond » choisit le paysage qui défile derrière (voir dessinerFond dans dessin-decor.js) :
