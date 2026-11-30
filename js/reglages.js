@@ -44,8 +44,12 @@ const POKEMON_JOUEUR = "tiplouf";
 
 // Les tirs (du Pokémon et des ennemis)
 // Capacités disponibles dans le jeu : description indépendante des utilisateurs.
+//   nom   : le nom affiché dans le jeu : dans le bandeau et dans le petit texte d'aide sous le jeu (voir interface.js)
 //   type  : le type Pokémon de la capacité (« feu », « poison »…), comme les types du POKEDEX
 //   effet : ce que fait la capacité : « projectile » (un tir), « ecrasement » ou « charge »
+//   delai : secondes minimum entre deux lancements de cette capacité par un même Pokémon (le joueur comme les ennemis),
+//           comptées dès le lancement : elles englobent la préparation et le dash d'une charge, ou toute une rafale
+//           (voir capacitePrete dans tirs.js)
 //   attaque : s'ajoute à l'attaque du Pokémon qui l'utilise, pour calculer les dégâts (voir « attaque » dans le POKEDEX)
 //   sansDegats (facultatif) : true = la capacité ne fait jamais perdre de PV (elle n'a alors pas besoin d'« attaque »)
 //   statut (facultatif) : { nom, chance } : la cible a « chance » d'attraper ce statut (0.1 = 10 %), voir STATUTS plus bas
@@ -75,77 +79,97 @@ const POKEMON_JOUEUR = "tiplouf";
 const CAPACITES = [
   {
     id: "flammeche",
+    nom: "Flammèche",
     type: "feu",
     effet: "projectile",
+    delai: 0.5,
     attaque: 5,
     statut: { nom: "brulure", chance: 0.1 },
     projectile: { forme: "cercle", couleur: "#e53935", rayon: 5, direction: "avant", spectral: false, vitesse: 480, portee: 320 },
   },
   {
-    id: "pistolet-a-o", // comme la flammèche, mais de type eau et sans brûlure
+    id: "pistolet-a-eau", // comme la flammèche, mais de type eau et sans brûlure
+    nom: "Pistolet à eau",
     type: "eau",
     effet: "projectile",
+    delai: 0.5,
     attaque: 5,
     projectile: { forme: "cercle", couleur: "#1e88e5", rayon: 5, direction: "avant", spectral: false, vitesse: 480, portee: 320 },
   },
   {
     id: "dard-venin",
+    nom: "Dard venin",
     type: "poison",
     effet: "projectile",
+    delai: 4,
     attaque: 5,
     statut: { nom: "poison", chance: 0.1 },
     projectile: { forme: "triangle", couleur: "#6d28d9", rayon: 5, direction: "avant", spectral: false, vitesse: 200, portee: 320 },
   },
   {
     id: "balle-ombre",
+    nom: "Balle ombre",
     type: "spectre",
     effet: "projectile",
+    delai: 4,
     attaque: 5,
     projectile: { forme: "cercle", couleur: "#6d28d9", rayon: 8, direction: "avant", spectral: true, vitesse: 240, portee: 320 },
   },
   {
     id: "anti-air",
+    nom: "Anti-air",
     type: "roche",
     effet: "projectile",
+    delai: 4,
     attaque: 5,
     retireType: "vol", // la cible tombe : elle n'est plus de type vol
     projectile: { forme: "triangle", couleur: "#8d6e63", rayon: 6, direction: "haut", spectral: false, vitesse: 420, portee: 320 },
   },
   {
     id: "bombe-beurk",
+    nom: "Bombe beurk",
     type: "poison",
     effet: "projectile",
+    delai: 4,
     attaque: 5,
     statut: { nom: "poison", chance: 0.3 },
     projectile: { forme: "carre", couleur: "#6d28d9", rayon: 6, direction: "bas", spectral: false, vitesse: 360, portee: 320 },
   },
   {
     id: "secretion",
+    nom: "Sécrétion",
     type: "insecte",
     effet: "projectile",
+    delai: 4,
     sansDegats: true,
     ralentissement: { facteur: 0.7, duree: 20 },
     projectile: { forme: "rectangle", couleur: "#ffffff", longueur: 16, epaisseur: 6, direction: "avant", spectral: false, vitesse: 360, portee: 320 },
   },
   {
     id: "balle-graine",
+    nom: "Balle graine",
     type: "plante",
     effet: "projectile",
-    attaque: 2, // moins que les autres projectiles : chaque graine fait peu de dégâts, mais il y en a plusieurs
+    delai: 1,
+    attaque: 2,
     rafale: { min: 2, max: 5, intervalle: 0.12 },
     projectile: { forme: "cercle", couleur: "#8a5a2b", rayon: 4, direction: "avant", spectral: false, vitesse: 520, portee: 320 },
   },
   {
     id: "ecrasement",
+    nom: "Écrasement",
     type: "normal",
     effet: "ecrasement",
+    delai: 3,
     attaque: 10,
     duree: 3,
   },
   {
     id: "charge",
+    nom: "Charge",
     type: "normal",
     effet: "charge",
+    delai: 1.5,
     attaque: 10,
     preparation: 0.4,
     distanceDash: 160,
@@ -153,8 +177,10 @@ const CAPACITES = [
   },
   {
     id: "damocles", // comme la charge, mais plus forte : plus de dégâts, un dash plus long et plus rapide
+    nom: "Damoclès",
     type: "normal",
     effet: "charge",
+    delai: 2,
     attaque: 20,
     contrecoup: 0.2, // celui qui l'utilise perd 20 % des PV qu'il fait perdre
     preparation: 0.4,
@@ -204,13 +230,11 @@ const EFFICACITES = {
 };
 
 // Contrôles du joueur et capacités attribuées au joueur, séparés des capacités elles-mêmes.
-const TOUCHES_JOUEUR = { gauche: "arrowleft", droite: "arrowright", saut: "arrowup", capacite1: "x", capacite2: "c", capacite3: "v", capacite4: "b", capacite5: "n", carte: "m", entree: "enter", pause: "p" };
+const TOUCHES_JOUEUR = { gauche: "arrowleft", droite: "arrowright", saut: "arrowup", capacite1: "x", capacite2: "c", capacite3: "v", carte: "m", entree: "enter", pause: "p" };
 const CAPACITES_JOUEUR = [
-  { action: "capacite1", capacite: "flammeche" },
-  { action: "capacite2", capacite: "ecrasement" },
+  { action: "capacite1", capacite: "pistolet-a-eau" },
+  { action: "capacite2", capacite: "secretion" },
   { action: "capacite3", capacite: "damocles" },
-  { action: "capacite4", capacite: "balle-graine" },
-  { action: "capacite5", capacite: "pistolet-a-o" },
 ];
 
 // Couleur du texte « -5 » qui s'affiche au-dessus d'un personnage qui perd des PV
@@ -218,6 +242,3 @@ const COULEUR_DEGATS_JOUEUR = "#ff5c5c"; // le Pokémon est touché
 const COULEUR_DEGATS_ENNEMI = "#ffe27a"; // un ennemi est touché
 const COULEUR_SOIN = "#7dff9a";          // le texte « Soigné ! » au centre Pokémon
 const COULEUR_RALENTISSEMENT = "#ffffff"; // le texte « Ralenti ! » et les fils collés sur un Pokémon ralenti (sécrétion)
-
-// Comportement de tir ennemi (quand il tire : voir peutToucher dans ennemis.js)
-const DELAI_TIR_ENNEMI = 4;   // secondes minimum entre deux tirs d'un même ennemi

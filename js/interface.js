@@ -11,6 +11,89 @@ function dessinerHUD() {
   texteContour(`× ${String(nbPieces).padStart(2, "0")}`, 186, 26);
   ctx.textAlign = "right";
   texteContour(`NIVEAU  ${numeroNiveau + 1}`, W - 20, 26);
+  dessinerCapacites();
+}
+
+// Les capacités du Pokémon, dans l'ordre de CAPACITES_JOUEUR : pour chacune, sa fiche de CAPACITES et sa touche
+function capacitesDuJoueur() {
+  return CAPACITES_JOUEUR
+    .map((attribution) => ({
+      capacite: CAPACITES.find((c) => c.id === attribution.capacite),
+      touche: TOUCHES_JOUEUR[attribution.action],
+    }))
+    .filter((a) => a.capacite);
+}
+
+// « X : Pistolet à eau », « C : Sécrétion »… : chaque capacité du Pokémon avec sa touche et son nom de CAPACITES.
+// Sert à l'écran titre et au petit texte d'aide sous le jeu.
+function touchesDesCapacites() {
+  return capacitesDuJoueur().map(({ capacite, touche }) => `${touche.toUpperCase()} : ${capacite.nom}`);
+}
+
+// Le petit texte d'aide sous le jeu (index.html) : « X : Pistolet à eau · C : Sécrétion · … ».
+// Il est écrit une seule fois, au démarrage (main.js).
+function ecrireAideCapacites() {
+  document.getElementById("aide-capacites").textContent = touchesDesCapacites().join(" · ");
+}
+
+// Pour l'écran titre : comment se servir de l'écrasement, seulement si le Pokémon l'a parmi ses capacités (sinon null)
+function astuceEcrasement() {
+  const ecrasement = capacitesDuJoueur().find(({ capacite }) => capacite.effet === "ecrasement");
+  if (!ecrasement) return null;
+  const { capacite, touche } = ecrasement;
+  return `Active ${capacite.nom} avec ${touche.toUpperCase()}, puis saute sur un aspicot dans les ${capacite.duree} secondes`;
+}
+
+// Les capacités du Pokémon, en haut au milieu du bandeau : une case par capacité, avec sa touche et son nom.
+const TAILLE_CASE_CAPACITE = 34;    // px
+const ECART_CASES_CAPACITES = 100;  // px d'un centre de case au suivant : laisse la place aux noms
+function dessinerCapacites() {
+  const liste = capacitesDuJoueur();
+  liste.forEach(({ capacite, touche }, i) => {
+    const milieu = W / 2 + (i - (liste.length - 1) / 2) * ECART_CASES_CAPACITES; // les cases sont centrées sur l'écran
+    dessinerCaseCapacite(capacite, touche, milieu, 9);
+  });
+}
+
+// Une case de capacité, de centre horizontal « milieu » et de haut « y » :
+//  - prête : cadre et texte blancs ;
+//  - pendant son délai : grisée, et la case se remplit par le bas à mesure que le délai passe ;
+//  - en cours (l'écrasement est actif, ou le Pokémon fonce avec cette charge) : cadre doré.
+function dessinerCaseCapacite(capacite, touche, milieu, y) {
+  const taille = TAILLE_CASE_CAPACITE;
+  const x = milieu - taille / 2;
+  const prete = capacitePrete(joueur, capacite);
+  const enCours = (capacite.effet === "ecrasement" && joueur.dureeEcrasement > 0) || joueur.charge?.capacite === capacite;
+  const reste = capacite.delai > 0 ? (joueur.attentes[capacite.id] || 0) / capacite.delai : 0; // part du délai qui reste : de 1 à 0
+  const couleurTexte = prete ? "#fff" : "#b4bac8";
+
+  // Le fond
+  ctx.beginPath();
+  ctx.roundRect(x, y, taille, taille, 6);
+  ctx.fillStyle = "rgba(45, 60, 95, 0.85)";
+  ctx.fill();
+
+  // Pendant le délai : la partie pas encore rechargée est assombrie (le haut de la case)
+  if (reste > 0) {
+    ctx.save();
+    ctx.clip(); // on ne déborde pas des coins arrondis
+    ctx.fillStyle = "rgba(10, 12, 20, 0.75)";
+    ctx.fillRect(x, y, taille, taille * reste);
+    ctx.restore();
+  }
+
+  // Le cadre
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = enCours ? "#ffe27a" : couleurTexte;
+  ctx.stroke();
+
+  // La touche au milieu de la case, le nom de la capacité en dessous
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "bold 18px system-ui, sans-serif";
+  texteContour(touche.toUpperCase(), milieu, y + taille / 2, couleurTexte);
+  ctx.font = "bold 12px system-ui, sans-serif";
+  texteContour(capacite.nom, milieu, y + taille + 10, couleurTexte, 3);
 }
 
 function dessinerEcran() {
@@ -39,10 +122,10 @@ function dessinerEcran() {
     titre("Super Pokémon Plateformer", "#ffb347");
     lignes([
       "← → : se déplacer       Espace ou ↑ : sauter (reste appuyé pour sauter plus haut)",
-      "X : flammèche     C : écrasement     V : balle ombre     M : voir la carte",
-      "Active écrasement avec C, puis saute sur un aspicot dans les 3 secondes",
+      [...touchesDesCapacites(), "M : voir la carte"].join("     "),
+      astuceEcrasement(), // rien si le Pokémon n'a pas l'écrasement
       `Tape les blocs dorés par en dessous et va jusqu'au bout des ${NIVEAUX.length} niveaux !`,
-    ], 240);
+    ].filter(Boolean), 240);
     invite("Appuie sur Entrée pour jouer");
   } else if (etat === "pause") {
     titre("Pause", "#fff");

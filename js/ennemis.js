@@ -14,7 +14,7 @@ function creerEnnemi(x, y, nom, capaciteId) {
     pv: espece.pv, // points de vie
     types: [...espece.types], // une copie : chaque ennemi a sa propre liste, qu'on peut changer sans toucher au POKEDEX
     capacite: CAPACITES.find((c) => c.id === capaciteId) || null,
-    attenteTir: 0, // secondes à attendre avant de pouvoir tirer à nouveau
+    attentes: {},  // secondes à attendre avant de pouvoir relancer chaque capacité (voir capacitePrete dans tirs.js)
     charge: null,  // sa charge en cours (voir charge.js)
     statut: null,  // brûlure, poison… (voir statuts.js)
     ralentissement: null, // sécrétion (voir ralentir dans statuts.js)
@@ -73,11 +73,10 @@ function majEnnemis(dt) {
     // (pas si le Pokémon est arrivé au bout ou pendant la transition : il est invulnérable)
     if (etat === "jeu" && chevauche(e, joueur)) toucherParCharge(e, joueur);
 
-    // Tir : si sa capacité toucherait le Pokémon et que le délai est écoulé
-    e.attenteTir = Math.max(0, e.attenteTir - dt);
-    if (e.capacite && e.attenteTir === 0 && peutToucher(e, e.capacite, joueur)) {
+    // Attaque : si sa capacité est prête (son délai est écoulé) et qu'elle toucherait le Pokémon
+    majAttentes(e, dt);
+    if (e.capacite && capacitePrete(e, e.capacite) && peutToucher(e, e.capacite, joueur)) {
       activerCapacite(e, e.capacite, "ennemi");
-      e.attenteTir = DELAI_TIR_ENNEMI;
     }
   }
 

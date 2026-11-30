@@ -104,6 +104,7 @@ function boucle(maintenant) {
 }
 
 // ---------- C'est parti ! ----------
+ecrireAideCapacites(); // le petit texte sous le jeu
 chargerNiveau();
 requestAnimationFrame((t) => {
   dernier = t;

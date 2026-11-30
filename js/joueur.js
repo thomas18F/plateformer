@@ -18,6 +18,7 @@ function creerJoueur(x, y) {
     auSol: false, coyote: 0, memoSaut: 0, anim: 0,
     dureeEcrasement: 0,
     charge: null, // sa charge en cours (voir charge.js)
+    attentes: {}, // secondes à attendre avant de pouvoir relancer chaque capacité (voir capacitePrete dans tirs.js)
     pv: espece.pv, // points de vie
     types: [...espece.types], // une copie, comme pour les ennemis : on peut la changer sans toucher au POKEDEX
     delaiPics: 0,  // tant que c'est > 0, les pics ne blessent pas
@@ -73,15 +74,14 @@ function majJoueur(dt, obeitAuxTouches = true) {
     sons.saut();
   }
 
-  // Une capacité est activée une seule fois par appui sur sa touche.
+  // Une capacité est activée une seule fois par appui sur sa touche, et seulement si son délai est écoulé
+  // (sinon l'appui ne fait rien : voir capacitePrete dans tirs.js).
   j.dureeEcrasement = Math.max(0, j.dureeEcrasement - dt);
+  majAttentes(j, dt);
   for (const attribution of CAPACITES_JOUEUR) {
-    if (pressees[attribution.action]) {
-      const capacite = CAPACITES.find((c) => c.id === attribution.capacite);
-      if (!capacite) continue;
-      if (capacite.effet === "ecrasement") j.dureeEcrasement = capacite.duree;
-      else activerCapacite(j, capacite, "joueur"); // un projectile ou une charge
-    }
+    if (!pressees[attribution.action]) continue;
+    const capacite = CAPACITES.find((c) => c.id === attribution.capacite);
+    if (capacite) activerCapacite(j, capacite, "joueur"); // un projectile, une charge ou un écrasement
   }
 
   // Gravité : plus forte si on relâche le saut, pour faire des petits sauts

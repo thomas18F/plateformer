@@ -65,12 +65,34 @@ function tirPeutToucher(tireur, capacite, camp, cible) {
   return false;
 }
 
-// Le Pokémon (ou un ennemi) lance une capacité :
+// Le Pokémon (ou un ennemi) peut-il lancer cette capacité maintenant ?
+//  - son « delai » (CAPACITES) doit être écoulé depuis la dernière fois qu'il l'a lancée ;
+//  - pour une charge, il ne doit pas déjà être en train de charger.
+// Chaque Pokémon garde dans « attentes » les secondes qui restent avant de pouvoir relancer chacune de ses capacités (par id).
+function capacitePrete(utilisateur, capacite) {
+  if (utilisateur.attentes[capacite.id] > 0) return false;
+  if (capacite.effet === "charge" && utilisateur.charge) return false;
+  return true;
+}
+
+// À chaque image : le temps passe pour les délais de toutes ses capacités
+function majAttentes(utilisateur, dt) {
+  for (const id in utilisateur.attentes) utilisateur.attentes[id] = Math.max(0, utilisateur.attentes[id] - dt);
+}
+
+// Le Pokémon (ou un ennemi) lance une capacité, si elle est prête (voir capacitePrete) ; son délai démarre aussitôt.
+//  - un écrasement : pendant « duree » secondes, il blesse les ennemis sur lesquels il retombe (voir majJoueur) ;
 //  - une charge : il s'arrête un instant puis fonce devant lui (voir charge.js) ;
 //  - un projectile : un seul tir, ou toute une rafale si la capacité en a une
 //    (« rafale » dans CAPACITES, comme balle graine). Le premier projectile part tout de suite,
 //    les suivants sont tirés par majRafales, un toutes les « intervalle » secondes.
 function activerCapacite(utilisateur, capacite, camp) {
+  if (!capacitePrete(utilisateur, capacite)) return;
+  utilisateur.attentes[capacite.id] = capacite.delai;
+  if (capacite.effet === "ecrasement") {
+    utilisateur.dureeEcrasement = capacite.duree;
+    return;
+  }
   if (capacite.effet === "charge") {
     lancerCharge(utilisateur, capacite, sensDuTireur(utilisateur, camp));
     return;
