@@ -7,13 +7,15 @@
 // D'où part le tir et dans quelle direction il file, selon la « direction » de son projectile :
 //  - « avant » : de l'avant du tireur, à mi-hauteur, à l'horizontale dans le sens où il regarde ;
 //  - « haut »  : du haut de sa tête, au milieu, tout droit vers le ciel ;
-//  - « bas »   : de sous ses pieds, au milieu, tout droit vers le sol.
+//  - « bas »   : de sous ses pieds, au milieu, tout droit vers le sol ;
+//  - « ciel »  : du haut de l'écran (y = 0), juste au-dessus du milieu du tireur, tout droit vers le sol : il lui tombe dessus.
 // dx, dy : de combien le tir avance sur chaque axe pour 1 px parcouru
 //   dx = 1 vers la droite, -1 vers la gauche ; dy = -1 vers le haut, 1 vers le bas (sur le canvas, y grandit vers le bas)
 function departDuTir(tireur, sens, direction) {
   const milieu = tireur.x + tireur.l / 2;
   if (direction === "haut") return { x: milieu, y: tireur.y, dx: 0, dy: -1 };
   if (direction === "bas") return { x: milieu, y: tireur.y + tireur.h, dx: 0, dy: 1 };
+  if (direction === "ciel") return { x: milieu, y: 0, dx: 0, dy: 1 };
   return { x: sens > 0 ? tireur.x + tireur.l : tireur.x, y: tireur.y + tireur.h / 2, dx: sens, dy: 0 };
 }
 
@@ -106,7 +108,7 @@ function activerCapacite(utilisateur, capacite, camp) {
 }
 
 // Un projectile, tiré dans la direction où le Pokémon regarde à cet instant
-// (ou vers le haut pour anti-air, vers le bas pour bombe beurk)
+// (ou vers le haut pour anti-air, vers le bas pour bombe beurk, du ciel pour jet-pierre)
 function tirer(utilisateur, capacite, camp) {
   creerTir(utilisateur, sensDuTireur(utilisateur, camp), camp, capacite);
   if (camp === "joueur") sons.tir();

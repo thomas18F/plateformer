@@ -66,7 +66,9 @@ const POKEMON_JOUEUR = "onix";
 //   forme     : « cercle », « triangle » (la pointe dans le sens du tir), « carre » (de côté 2 × rayon)
 //               ou « rectangle » (« longueur » dans le sens du tir, « epaisseur » en travers, au lieu de « rayon »)
 //   direction : « avant » (part devant le tireur, dans le sens où il regarde), « haut » (part du haut de sa tête, vers le ciel)
-//               ou « bas » (part de sous ses pieds, vers le sol)
+//               « bas » (part de sous ses pieds, vers le sol)
+//               ou « ciel » (part du haut de l'écran, au-dessus du tireur, et lui tombe dessus : il blesse ceux qu'il croise en tombant,
+//               jamais le tireur ni son camp, et continue jusqu'au sol)
 //   spectral  : true = traverse les blocs
 //   vitesse   : en px/s ; portee : distance maximale du tir (px)
 //   Un ennemi ne lance son projectile que si ce tir, parti maintenant, toucherait le Pokémon
@@ -125,6 +127,26 @@ const CAPACITES = [
     attaque: 5,
     retireType: "vol", // la cible tombe : elle n'est plus de type vol
     projectile: { forme: "triangle", couleur: "#8d6e63", rayon: 6, direction: "haut", spectral: false, vitesse: 420, portee: 320 },
+  },
+  {
+    id: "boule-roc", // un seul gros rocher, lent à recharger mais qui frappe fort
+    nom: "Boule roc",
+    type: "roche",
+    effet: "projectile",
+    delai: 8,
+    attaque: 8,
+    projectile: { forme: "cercle", couleur: "#795548", rayon: 12, direction: "avant", spectral: false, vitesse: 400, portee: 360 },
+  },
+  {
+    id: "jet-pierre", // une pierre de 24 px qui tombe du ciel, tout droit sur celui qui la lance
+    nom: "Jet-pierre",
+    type: "roche",
+    effet: "projectile",
+    delai: 4,
+    attaque: 5,
+    // portee 560 : toute la hauteur de l'écran (544 px) ; sans bloc sous lui, il sort par le bas.
+    // Pas spectral : un bloc au-dessus du tireur l'arrête (dans la grotte, le plafond l'arrête tout de suite).
+    projectile: { forme: "cercle", couleur: "#9e9e9e", rayon: 12, direction: "ciel", spectral: false, vitesse: 480, portee: 560 },
   },
   {
     id: "bombe-beurk",
@@ -233,8 +255,8 @@ const EFFICACITES = {
 // Contrôles du joueur et capacités attribuées au joueur, séparés des capacités elles-mêmes.
 const TOUCHES_JOUEUR = { gauche: "arrowleft", droite: "arrowright", saut: "arrowup", capacite1: "x", capacite2: "c", capacite3: "v", carte: "m", entree: "enter", pause: "p" };
 const CAPACITES_JOUEUR = [
-  { action: "capacite1", capacite: "pistolet-a-eau" },
-  { action: "capacite2", capacite: "secretion" },
+  { action: "capacite1", capacite: "boule-roc" },
+  { action: "capacite2", capacite: "jet-pierre" },
   { action: "capacite3", capacite: "damocles" },
 ];
 
