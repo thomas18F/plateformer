@@ -67,8 +67,11 @@ const POKEMON_JOUEUR = "onix";
 //               ou « rectangle » (« longueur » dans le sens du tir, « epaisseur » en travers, au lieu de « rayon »)
 //   direction : « avant » (part devant le tireur, dans le sens où il regarde), « haut » (part du haut de sa tête, vers le ciel)
 //               « bas » (part de sous ses pieds, vers le sol)
-//               ou « ciel » (part du haut de l'écran, au-dessus du tireur, et lui tombe dessus : il blesse ceux qu'il croise en tombant,
+//               ou « ciel » (tombe d'en haut sur l'adversaire le plus proche du tireur en x, s'il est à « visee » px ou moins,
+//               sinon sur le tireur lui-même ; il part de la première ligne de cases libre en partant du haut :
+//               le haut de l'écran, ou juste sous le plafond dans la grotte. Il blesse ceux qu'il croise en tombant,
 //               jamais le tireur ni son camp, et continue jusqu'au sol)
+//   visee     : pour « ciel » seulement : distance en x maximale (px, de milieu à milieu) pour viser un adversaire
 //   spectral  : true = traverse les blocs
 //   vitesse   : en px/s ; portee : distance maximale du tir (px)
 //   Un ennemi ne lance son projectile que si ce tir, parti maintenant, toucherait le Pokémon
@@ -138,15 +141,16 @@ const CAPACITES = [
     projectile: { forme: "cercle", couleur: "#795548", rayon: 12, direction: "avant", spectral: false, vitesse: 400, portee: 360 },
   },
   {
-    id: "jet-pierre", // une pierre de 24 px qui tombe du ciel, tout droit sur celui qui la lance
+    id: "jet-pierre", // une pierre de 24 px qui tombe du ciel sur l'adversaire le plus proche (ou sur celui qui la lance, s'il n'y en a pas)
     nom: "Jet-pierre",
     type: "roche",
     effet: "projectile",
     delai: 4,
     attaque: 5,
     // portee 560 : toute la hauteur de l'écran (544 px) ; sans bloc sous lui, il sort par le bas.
-    // Pas spectral : un bloc au-dessus du tireur l'arrête (dans la grotte, le plafond l'arrête tout de suite).
-    projectile: { forme: "cercle", couleur: "#9e9e9e", rayon: 12, direction: "ciel", spectral: false, vitesse: 480, portee: 560 },
+    // Pas spectral : il part sous le plafond, mais une plateforme entre ce départ et la cible l'arrête (elle protège).
+    // visee 320 : un tiers de l'écran ; la caméra garde le Pokémon près du milieu, la cible est donc à l'écran.
+    projectile: { forme: "cercle", couleur: "#9e9e9e", rayon: 12, direction: "ciel", spectral: false, vitesse: 480, portee: 560, visee: 320 },
   },
   {
     id: "bombe-beurk",

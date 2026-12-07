@@ -8,15 +8,59 @@
 //  - « avant » : de l'avant du tireur, à mi-hauteur, à l'horizontale dans le sens où il regarde ;
 //  - « haut »  : du haut de sa tête, au milieu, tout droit vers le ciel ;
 //  - « bas »   : de sous ses pieds, au milieu, tout droit vers le sol ;
-//  - « ciel »  : du haut de l'écran (y = 0), juste au-dessus du milieu du tireur, tout droit vers le sol : il lui tombe dessus.
+//  - « ciel »  : d'en haut, au-dessus du milieu de sa cible (voir cibleDuCiel), tout droit vers le sol : il lui tombe dessus.
+//                Il part de la première ligne de cases libre en partant du haut (voir departSousLePlafond).
 // dx, dy : de combien le tir avance sur chaque axe pour 1 px parcouru
 //   dx = 1 vers la droite, -1 vers la gauche ; dy = -1 vers le haut, 1 vers le bas (sur le canvas, y grandit vers le bas)
-function departDuTir(tireur, sens, direction) {
-  const milieu = tireur.x + tireur.l / 2;
+// C'est aussi par ici que passe le tir fantôme de tirPeutToucher : un ennemi vise donc exactement comme le Pokémon.
+function departDuTir(tireur, sens, camp, projectile) {
+  const direction = projectile.direction;
+  const milieu = milieuX(tireur);
   if (direction === "haut") return { x: milieu, y: tireur.y, dx: 0, dy: -1 };
   if (direction === "bas") return { x: milieu, y: tireur.y + tireur.h, dx: 0, dy: 1 };
-  if (direction === "ciel") return { x: milieu, y: 0, dx: 0, dy: 1 };
+  if (direction === "ciel") {
+    const cible = cibleDuCiel(tireur, camp, projectile.visee);
+    return { ...departSousLePlafond(milieuX(cible), projectile), dx: 0, dy: 1 };
+  }
   return { x: sens > 0 ? tireur.x + tireur.l : tireur.x, y: tireur.y + tireur.h / 2, dx: sens, dy: 0 };
+}
+
+// Le milieu (en x) d'un Pokémon ou d'un ennemi
+function milieuX(ent) {
+  return ent.x + ent.l / 2;
+}
+
+// Sur qui tombe un tir « ciel » : l'adversaire le plus proche du tireur en x (de milieu à milieu),
+// s'il est à « visee » px ou moins ; sinon, le tireur lui-même (la pierre lui tombe dessus sans le blesser).
+// Les adversaires : les ennemis encore debout pour le Pokémon, le Pokémon pour un ennemi.
+function cibleDuCiel(tireur, camp, visee) {
+  const adversaires = camp === "joueur" ? ennemis.filter((e) => !e.mort) : [joueur];
+  let cible = tireur;
+  let plusPetitEcart = Infinity;
+  for (const adversaire of adversaires) {
+    const ecart = Math.abs(milieuX(adversaire) - milieuX(tireur));
+    if (ecart <= visee && ecart < plusPetitEcart) {
+      cible = adversaire;
+      plusPetitEcart = ecart;
+    }
+  }
+  return cible;
+}
+
+// D'où part un tir « ciel » qui doit tomber à la verticale de x :
+// on descend ligne de cases par ligne de cases, depuis le haut, jusqu'à la première où il ne toucherait aucun bloc,
+// et il part tout en haut de cette ligne. Sans plafond, c'est le haut de l'écran ; dans la grotte, juste sous le plafond,
+// même là où il descend bas (les tunnels). Plus bas, un bloc entre ce départ et la cible l'arrête : une plateforme protège.
+// On teste toute sa hitbox, qui peut être à cheval sur deux colonnes.
+// x est gardé dans le niveau : contre le bord gauche ou droit, la hitbox déborderait sur les murs invisibles (toujours solides).
+function departSousLePlafond(x, projectile) {
+  const zone = hitboxTir({ ...projectile, x, y: 0, dx: 0, dy: 1 }); // sa hitbox s'il était centré en (x, 0)
+  const demiL = zone.l / 2, demiH = zone.h / 2;
+  zone.x = Math.max(0, Math.min(x - demiL, largeurNiveau - zone.l));
+  zone.y = 0;
+  // Sous la carte, tuileA ne voit que du vide : la boucle s'arrête forcément
+  while (tuilesTouchees(zone).length > 0) zone.y += TILE;
+  return { x: zone.x + demiL, y: zone.y + demiH };
 }
 
 // Le sens dans lequel le tireur tire : celui où regarde le Pokémon, ou celui où marche l'ennemi
@@ -34,7 +78,7 @@ function creerTir(tireur, sens, camp, capacite) {
 function nouveauTir(tireur, sens, camp, capacite) {
   const projectile = capacite.projectile;
   return {
-    ...departDuTir(tireur, sens, projectile.direction), // x, y, dx, dy
+    ...departDuTir(tireur, sens, camp, projectile), // x, y, dx, dy
     camp,         // "joueur" ou "ennemi"
     forme: projectile.forme,
     couleur: projectile.couleur,
