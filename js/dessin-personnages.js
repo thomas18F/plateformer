@@ -770,7 +770,8 @@ function dessinerBrasArcko(x, y, main, couleur, contour) {
 
 // L'Onix : un grand serpent fait de rochers gris à facettes, enfilés comme un collier, de plus en plus petits vers la queue.
 // La tête anguleuse est levée devant : une longue corne pointue sur le dessus, des yeux plissés l'air méchant,
-// et une large bouche ouverte. Le corps fait une arche derrière la tête, puis la queue revient par terre sous elle (hitbox 64 × 64)
+// et une large bouche ouverte. Le corps dessine un S : il part en arrière derrière la tête, revient vers l'avant
+// en passant sous la mâchoire, puis la queue repart en arrière, par terre (hitbox 64 × 64)
 function dessinerOnix(pose) {
   const ROCHE = "#a6a6b8";
   const ROCHE_CLAIRE = "#c9c9d7"; // les facettes éclairées, en haut
@@ -824,8 +825,9 @@ function dessinerOnix(pose) {
   // Le corps, du cou au bout de la queue : [x, y, rayon] du centre de chaque rocher.
   // On le dessine en partant de la queue : les gros rochers près de la tête passent devant.
   const corps = [
-    [-3, -47, 10], [-14, -49, 10.5], [-22.5, -40, 9.5], [-24, -28.5, 8.5], [-21, -17.5, 7.5], [-14, -9, 7],
-    [-5, -6, 6], [3.5, -5, 5], [10.5, -4, 4], [16, -3, 3], [20.5, -2, 2.2], [24, -1.5, 1.6],
+    [-3, -47, 10], [-14, -49, 10.5], [-22.5, -40, 9.5], [-21, -29.5, 8.5], [-11, -24.5, 7.5], [-0.5, -23.5, 7],
+    [10, -23, 6.5], [19.5, -19.5, 6], [24, -11, 5.5], [20, -4, 4.8], [12, -3, 4.2], [4.5, -2.7, 3.6],
+    [-2.5, -2.4, 3.1], [-9, -2.1, 2.6], [-15, -1.8, 2.2], [-20.5, -1.5, 1.8], [-25, -1.3, 1.5],
   ];
   for (let i = corps.length - 1; i >= 0; i--) {
     const [x, y, r] = corps[i];
