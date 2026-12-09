@@ -10,15 +10,20 @@ const ACCEL_SOL = 1500;
 const ACCEL_AIR = 900;
 const FRICTION_SOL = 1400;
 const CHUTE_MAX = 900;
-const DEGATS_PICS = 10;       // PV perdus en touchant des pics
+const PART_PV_PICS = 0.125;   // part de ses PV de départ (POKEDEX) qu'un Pokémon perd en touchant des pics, arrondie au-dessus
+                              // (Onix 4 PV par piqûre, Salamèche 3, Tiplouf 3)
 const DELAI_PICS = 1;         // secondes pendant lesquelles les pics ne blessent plus, après une piqûre
+const PART_PV_TROU = 0.25;    // part de ses PV de départ (POKEDEX) qu'un Pokémon perd en tombant dans un trou, arrondie au-dessus :
+                              // 4 chutes mettent K.O. un Pokémon en pleine forme (Onix 8 PV par chute, Salamèche 5, Tiplouf 6)
 const PIECES_BLOC = 3;        // pièces gagnées en frappant un bloc doré
 const CASES_ARRIVEE = 1;      // le niveau est gagné quand le Pokémon entre dans les N dernières colonnes de la carte ; les N premières ramènent au niveau précédent
 const DUREE_TRANSITION = 0.8; // secondes que met le cercle à se refermer sur le Pokémon entre deux niveaux (puis autant pour se rouvrir)
 const TAILLE_CENTRE_POKEMON = { l: 160, h: 112 }; // hitbox d'un centre Pokémon (px) : le passer soigne, mais il ne bloque rien
+const DUREE_INVINCIBILITE = 2; // secondes pendant lesquelles rien ne blesse le Pokémon qui vient d'entrer en jeu (après un K.O.) ou de réapparaître (après une chute)
 
 // Le Pokédex : tous les Pokémon du jeu.
-// Les ennemis des niveaux (champ « nom » dans niveau.js) et le Pokémon du joueur (POKEMON_JOUEUR, plus bas) en viennent.
+// Les ennemis des niveaux (champ « nom » dans niveau.js) et les Pokémon du joueur (EQUIPE_JOUEUR, plus bas) en viennent.
+//   nom     : le nom affiché dans le jeu (« Vas-y Salamèche ! », l'équipe dans le bandeau…)
 //   l, h    : taille de la hitbox en px (une case = 32 px)
 //   pv      : points de vie au départ
 //   vitesse : vitesse de marche d'un ennemi (px/s) ; le joueur, lui, marche à VITESSE_MARCHE
@@ -31,17 +36,14 @@ const TAILLE_CENTRE_POKEMON = { l: 160, h: 112 }; // hitbox d'un centre Pokémon
 //             (voir calculerDegats dans statuts.js)
 // Le dessin de chaque Pokémon est dans dessin-personnages.js.
 const POKEDEX = [
-  { id: "aspicot", l: 28, h: 24, pv: 10, vitesse: 60, attaque: 5, defense: 5, types: ["insecte", "poison"], valeur: 1 },    // petite chenille jaune avec deux dards
-  { id: "simularbre", l: 44, h: 60, pv: 20, vitesse: 40, attaque: 5, defense: 5, types: ["roche"], valeur: 3 },             // faux arbre qui marche : presque 2 cases de haut
-  { id: "salameche", l: 22, h: 30, pv: 20, vitesse: 70, attaque: 10, defense: 5, types: ["feu"], valeur: 4 },                // petit lézard orange, flamme au bout de la queue
-  { id: "fantominus", l: 28, h: 28, pv: 16, vitesse: 50, attaque: 5, defense: 5, types: ["spectre", "poison", "vol"], valeur: 2 }, // boule de gaz sombre dans un halo violet : elle flotte
-  { id: "arcko", l: 22, h: 28, pv: 18, vitesse: 80, attaque: 10, defense: 5, types: ["plante"], valeur: 4 },                 // petit gecko vert, ventre rouge, grande queue en feuille
-  { id: "tiplouf", l: 22, h: 26, pv: 22, vitesse: 50, attaque: 10, defense: 7, types: ["eau"], valeur: 4 },                  // petit pingouin bleu, tête bleu foncé : lent mais solide
-  { id: "onix", l: 64, h: 64, pv: 30, vitesse: 30, attaque: 10, defense: 12, types: ["roche", "sol"], valeur: 6 },          // grand serpent de rochers gris, corne sur la tête : très lent, mais très solide
+  { id: "aspicot", nom: "Aspicot", l: 28, h: 24, pv: 10, vitesse: 60, attaque: 5, defense: 5, types: ["insecte", "poison"], valeur: 1 },    // petite chenille jaune avec deux dards
+  { id: "simularbre", nom: "Simularbre", l: 44, h: 60, pv: 20, vitesse: 40, attaque: 5, defense: 5, types: ["roche"], valeur: 3 },             // faux arbre qui marche : presque 2 cases de haut
+  { id: "salameche", nom: "Salamèche", l: 22, h: 30, pv: 20, vitesse: 70, attaque: 10, defense: 5, types: ["feu"], valeur: 4 },                // petit lézard orange, flamme au bout de la queue
+  { id: "fantominus", nom: "Fantominus", l: 28, h: 28, pv: 16, vitesse: 50, attaque: 5, defense: 5, types: ["spectre", "poison", "vol"], valeur: 2 }, // boule de gaz sombre dans un halo violet : elle flotte
+  { id: "arcko", nom: "Arcko", l: 22, h: 28, pv: 18, vitesse: 80, attaque: 10, defense: 5, types: ["plante"], valeur: 4 },                 // petit gecko vert, ventre rouge, grande queue en feuille
+  { id: "tiplouf", nom: "Tiplouf", l: 22, h: 26, pv: 22, vitesse: 50, attaque: 10, defense: 7, types: ["eau"], valeur: 4 },                  // petit pingouin bleu, tête bleu foncé : lent mais solide
+  { id: "onix", nom: "Onix", l: 64, h: 64, pv: 30, vitesse: 30, attaque: 10, defense: 12, types: ["roche", "sol"], valeur: 6 },          // grand serpent de rochers gris, corne sur la tête : très lent, mais très solide
 ];
-
-// Le Pokémon que l'on joue : un id du POKEDEX. Sa taille, ses PV, ses types et son dessin viennent de sa fiche.
-const POKEMON_JOUEUR = "onix";
 
 // Les tirs (du Pokémon et des ennemis)
 // Capacités disponibles dans le jeu : description indépendante des utilisateurs.
@@ -256,12 +258,39 @@ const EFFICACITES = {
   fee:      { feu: 0.5, combat: 2, poison: 0.5, dragon: 2, tenebres: 2, acier: 0.5 },
 };
 
-// Contrôles du joueur et capacités attribuées au joueur, séparés des capacités elles-mêmes.
+// Contrôles du joueur
 const TOUCHES_JOUEUR = { gauche: "arrowleft", droite: "arrowright", saut: "arrowup", capacite1: "x", capacite2: "c", capacite3: "v", carte: "m", entree: "enter", pause: "p" };
-const CAPACITES_JOUEUR = [
-  { action: "capacite1", capacite: "boule-roc" },
-  { action: "capacite2", capacite: "jet-pierre" },
-  { action: "capacite3", capacite: "damocles" },
+
+// L'équipe du joueur : ses Pokémon, dans l'ordre où ils entrent en jeu.
+// Le premier commence. Quand le Pokémon en jeu est K.O., le suivant prend sa place (voir finDeVie dans joueur.js) ;
+// la partie est perdue quand ils sont tous K.O. Un centre Pokémon soigne toute l'équipe, K.O. compris.
+//   pokemon   : un id du POKEDEX : sa taille, ses PV, ses types et son dessin viennent de sa fiche
+//   capacites : ses capacités (des id de CAPACITES), chacune attribuée à une touche (une action de TOUCHES_JOUEUR)
+const EQUIPE_JOUEUR = [
+  {
+    pokemon: "onix",
+    capacites: [
+      { action: "capacite1", capacite: "boule-roc" },
+      { action: "capacite2", capacite: "jet-pierre" },
+      { action: "capacite3", capacite: "damocles" },
+    ],
+  },
+  {
+    pokemon: "salameche",
+    capacites: [
+      { action: "capacite1", capacite: "flammeche" },
+      { action: "capacite2", capacite: "ecrasement" },
+      { action: "capacite3", capacite: "charge" },
+    ],
+  },
+  {
+    pokemon: "tiplouf",
+    capacites: [
+      { action: "capacite1", capacite: "pistolet-a-eau" },
+      { action: "capacite2", capacite: "secretion" },
+      { action: "capacite3", capacite: "damocles" },
+    ],
+  },
 ];
 
 // Couleur du texte « -5 » qui s'affiche au-dessus d'un personnage qui perd des PV

@@ -104,8 +104,8 @@ function boucle(maintenant) {
 }
 
 // ---------- C'est parti ! ----------
-ecrireAideCapacites(); // le petit texte sous le jeu
-chargerNiveau();
+equipe = creerEquipe(); // derrière l'écran titre : le niveau 1, avec le premier Pokémon de l'équipe
+chargerNiveau();        // (qui écrit aussi ses capacités dans le petit texte sous le jeu)
 requestAnimationFrame((t) => {
   dernier = t;
   boucle(t);

@@ -13,6 +13,11 @@ let nbPieces = 0;
 let chrono = 0;       // temps passé dans le niveau
 let temps = 0;        // horloge générale pour les animations
 
+let equipe = [];      // les Pokémon du joueur (creerEquipe dans joueur.js), dans l'ordre d'EQUIPE_JOUEUR
+let rangActif = 0;    // la place dans equipe du Pokémon en jeu : c'est lui, « joueur »
+let pointsSurs = [];  // les cases sûres du niveau où le Pokémon s'est tenu, la plus récente à la fin : { x, y } (coin en haut à gauche, en px).
+                      // Après un K.O., le suivant apparaît sur l'une d'elles (voir noterPointSur dans joueur.js).
+
 let grille, pieces, ennemis, decorations, centresPokemon, effets, rebonds, tirs, rafales, joueur, depart;
 let largeurNiveau, hauteurNiveau;
 const camera = { x: 0 };
@@ -45,7 +50,7 @@ function chargerNiveau(entree = "gauche") {
       let tuile = " ";
       if ("#RXB?^".includes(ch)) tuile = ch;
       else if (ch === "o") pieces.push({ x: x + 8, y: y + 6, l: 16, h: 20 });
-      else if (ch === "P") depart = { x, y }; // le coin de la case : creerJoueur pose le Pokémon en bas, au milieu
+      else if (ch === "P") depart = { x, y }; // le coin de la case : poserJoueur pose le Pokémon en bas, au milieu
       rangee.push(tuile);
     }
     grille.push(rangee);
@@ -80,16 +85,14 @@ function chargerNiveau(entree = "gauche") {
     h: TAILLE_CENTRE_POKEMON.h,
   }));
 
-  if (entree === "droite") {
-    const arrivee = arriveeParLaDroite();
-    joueur = creerJoueur(arrivee.x, arrivee.y);
-    joueur.dir = -1; // il regarde vers la gauche : il vient de la droite
-  } else if (entree === "centre") {
-    // posé sur la case du centre, comme sur un départ : au milieu du bâtiment, sur le sol
-    joueur = creerJoueur(pointDeSauvegarde.colonne * TILE, pointDeSauvegarde.ligne * TILE);
-  } else {
-    joueur = creerJoueur(depart.x, depart.y);
-  }
+  // La case où le Pokémon arrive (son coin en haut à gauche, en px)
+  let arrivee = depart;
+  if (entree === "droite") arrivee = arriveeParLaDroite();
+  // devant le centre : posé sur la case du centre, comme sur un départ : au milieu du bâtiment, sur le sol
+  else if (entree === "centre") arrivee = { x: pointDeSauvegarde.colonne * TILE, y: pointDeSauvegarde.ligne * TILE };
+  poserJoueur(arrivee.x, arrivee.y);
+  if (entree === "droite") joueur.dir = -1; // il regarde vers la gauche : il vient de la droite
+  pointsSurs = [arrivee]; // le premier point sûr du niveau : là où il arrive
   majCamera(0, true); // la caméra commence directement sur le Pokémon
   chrono = 0;
 }
@@ -106,8 +109,11 @@ function arriveeParLaDroite() {
   return { x: c * TILE, y: depart.y }; // pas de sol dans cette colonne : à la même hauteur que P
 }
 
-// Une nouvelle partie commence directement dans le niveau 1, sans pièces, et tous les niveaux repartent à neuf
+// Une nouvelle partie commence directement dans le niveau 1, sans pièces, avec toute l'équipe en pleine forme,
+// et tous les niveaux repartent à neuf
 function nouvellePartie() {
+  equipe = creerEquipe();
+  rangActif = 0;
   numeroNiveau = 0;
   niveauMaxAtteint = 0;
   niveauxVisites = {};
@@ -122,16 +128,13 @@ function nouvellePartie() {
 //   sens = -1 : il est sorti par la gauche : il revient au niveau précédent et arrive au bout, à droite
 // Le niveau qu'il quitte est mémorisé tel quel (niveauxVisites) : rien n'y réapparaîtra,
 // jusqu'à ce qu'il passe devant un centre Pokémon (sauvegarderAuCentre).
-// Le Pokémon n'est pas soigné : il garde ses pièces, ses PV, son statut (brûlure, poison…) et son ralentissement.
+// L'équipe n'est pas soignée : le joueur garde ses pièces, et chaque Pokémon ses PV, son statut (brûlure, poison…)
+// et son ralentissement (poserJoueur n'y touche pas). Un Pokémon K.O. le reste.
 function changerDeNiveau(sens) {
   niveauxVisites[numeroNiveau] = { grille, pieces, ennemis };
-  const { pv, statut, ralentissement } = joueur; // chargerNiveau crée un Pokémon tout neuf, en pleine forme…
   numeroNiveau += sens;
   niveauMaxAtteint = Math.max(niveauMaxAtteint, numeroNiveau);
   chargerNiveau(sens === 1 ? "gauche" : "droite");
-  joueur.pv = pv;                // …on lui rend donc son état d'avant
-  joueur.statut = statut;
-  joueur.ralentissement = ralentissement;
 }
 
 // Le Pokémon passe devant un centre Pokémon (joueur.js) : ce centre devient le point de sauvegarde,
@@ -142,13 +145,16 @@ function sauvegarderAuCentre(centre) {
   niveauxVisites = {};
 }
 
-// Le Pokémon est K.O. : il repart en pleine forme devant le dernier centre Pokémon où il est passé.
-// Comme à chaque passage devant un centre, tous les niveaux repartent à neuf, y compris celui où il est tombé.
-// Il garde ses pièces.
+// Toute l'équipe est K.O. : elle repart en pleine forme devant le dernier centre Pokémon où elle est passée,
+// en commençant par le premier Pokémon de l'équipe.
+// Comme à chaque passage devant un centre, tous les niveaux repartent à neuf, y compris celui où elle est tombée.
+// Le joueur garde ses pièces.
 function reprendreAuCentre() {
+  equipe.forEach(remettreEnForme);
+  rangActif = 0;
   numeroNiveau = pointDeSauvegarde.niveau;
   niveauxVisites = {};
-  chargerNiveau("centre"); // chargerNiveau crée un Pokémon tout neuf : tous ses PV, sans statut
+  chargerNiveau("centre");
   etat = "jeu";
 }
 

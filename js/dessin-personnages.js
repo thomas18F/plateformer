@@ -16,6 +16,8 @@ function dessinerJoueur(j = joueur) {
   ctx.save();
   // L'origine est placée en bas, au milieu du personnage (entre ses pattes)
   ctx.translate(Math.round(j.x + j.l / 2), Math.round(j.y + j.h));
+  // Il clignote tant qu'il est invincible, juste après être entré en jeu (envoyerPokemon dans joueur.js)
+  if (estInvincible(j) && Math.floor(temps * 10) % 2 === 0) ctx.globalAlpha = 0.3;
   if (j.mort) {
     // la tête en bas, retourné autour de son milieu
     ctx.translate(0, -j.h / 2);

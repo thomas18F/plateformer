@@ -197,8 +197,9 @@ function majTirs(dt) {
         subirCapacite(ennemi, tir.capacite, tir.tireur);
         tir.arrete = true; // un tir ne blesse qu'un seul ennemi
       }
-    } else if (etat === "jeu" && chevauche(hitboxTir(tir), joueur)) {
-      // (pas si le Pokémon est arrivé au bout ou pendant la transition : il est invulnérable)
+    } else if (etat === "jeu" && !estInvincible(joueur) && chevauche(hitboxTir(tir), joueur)) {
+      // (pas si le Pokémon est arrivé au bout ou pendant la transition : il est invulnérable ;
+      // ni s'il vient d'entrer en jeu : le tir le traverse)
       subirCapacite(joueur, tir.capacite, tir.tireur);
       tir.arrete = true;
     }

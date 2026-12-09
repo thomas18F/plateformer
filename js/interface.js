@@ -11,12 +11,32 @@ function dessinerHUD() {
   texteContour(`× ${String(nbPieces).padStart(2, "0")}`, 186, 26);
   ctx.textAlign = "right";
   texteContour(`NIVEAU  ${numeroNiveau + 1}`, W - 20, 26);
+  dessinerEquipe();
   dessinerCapacites();
 }
 
-// Les capacités du Pokémon, dans l'ordre de CAPACITES_JOUEUR : pour chacune, sa fiche de CAPACITES et sa touche
+// L'équipe, sous les PV : le nom de chaque Pokémon avec une petite barre de PV en dessous.
+// Celui qui est en jeu est en jaune, ceux qui sont K.O. en gris.
+function dessinerEquipe() {
+  ctx.font = "bold 13px system-ui, sans-serif";
+  ctx.textAlign = "left";
+  let x = 20;
+  equipe.forEach((p, rang) => {
+    const nom = p.espece.nom;
+    const largeur = ctx.measureText(nom).width;
+    const couleur = p.pv <= 0 ? "#8a8f9c" : rang === rangActif ? "#ffe27a" : "#fff";
+    texteContour(nom, x, 52, couleur, 3);
+    ctx.fillStyle = "rgba(20, 25, 40, 0.9)";
+    ctx.fillRect(x, 61, largeur, 5);
+    ctx.fillStyle = "#5bd46b";
+    ctx.fillRect(x, 61, (largeur * Math.max(0, p.pv)) / p.espece.pv, 5);
+    x += largeur + 14;
+  });
+}
+
+// Les capacités du Pokémon en jeu, dans l'ordre d'EQUIPE_JOUEUR : pour chacune, sa fiche de CAPACITES et sa touche
 function capacitesDuJoueur() {
-  return CAPACITES_JOUEUR
+  return joueur.capacites
     .map((attribution) => ({
       capacite: CAPACITES.find((c) => c.id === attribution.capacite),
       touche: TOUCHES_JOUEUR[attribution.action],
@@ -31,7 +51,7 @@ function touchesDesCapacites() {
 }
 
 // Le petit texte d'aide sous le jeu (index.html) : « X : Pistolet à eau · C : Sécrétion · … ».
-// Il est écrit une seule fois, au démarrage (main.js).
+// Il est réécrit chaque fois qu'un Pokémon est posé dans un niveau (poserJoueur dans joueur.js) : ce sont les capacités de celui qui est en jeu.
 function ecrireAideCapacites() {
   document.getElementById("aide-capacites").textContent = touchesDesCapacites().join(" · ");
 }
@@ -124,6 +144,7 @@ function dessinerEcran() {
       "← → : se déplacer       Espace ou ↑ : sauter (reste appuyé pour sauter plus haut)",
       [...touchesDesCapacites(), "M : voir la carte"].join("     "),
       astuceEcrasement(), // rien si le Pokémon n'a pas l'écrasement
+      `Ton équipe : ${equipe.map((p) => p.espece.nom).join(", ")}. Quand l'un est K.O., le suivant prend sa place.`,
       `Tape les blocs dorés par en dessous et va jusqu'au bout des ${NIVEAUX.length} niveaux !`,
     ].filter(Boolean), 240);
     invite("Appuie sur Entrée pour jouer");

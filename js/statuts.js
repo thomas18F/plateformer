@@ -8,7 +8,9 @@
 // l'attaquant peut en subir le contrecoup (damoclès),
 // puis la capacité peut lui retirer un type, lui donner un statut et la ralentir.
 // attaquant : celui qui a utilisé la capacité (pour un tir, celui qui a tiré).
+// Le Pokémon du joueur qui vient d'entrer en jeu n'en subit rien du tout (voir envoyerPokemon dans joueur.js).
 function subirCapacite(cible, capacite, attaquant) {
+  if (cible === joueur && estInvincible(joueur)) return;
   const pvAvant = Math.max(0, cible.pv);
   if (!capacite.sansDegats) blesser(cible, calculerDegats(attaquant, capacite, cible));
   subirContrecoup(attaquant, capacite, pvAvant - Math.max(0, cible.pv));

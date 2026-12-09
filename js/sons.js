@@ -33,7 +33,9 @@ const sons = {
   piece: () => { son(990, 990, 0.07); setTimeout(() => son(1320, 1320, 0.2), 70); },
   ecrase: () => son(420, 90, 0.15, "triangle", 0.15),
   bloc: () => son(160, 80, 0.08, "square", 0.08),
+  chute: () => son(700, 120, 0.4, "triangle", 0.12), // tombé dans un trou
   mort: () => son(520, 60, 0.9, "sawtooth", 0.06),
+  envoi: () => [440, 660, 880].forEach((f, i) => setTimeout(() => son(f, f * 1.2, 0.12), i * 70)), // un Pokémon entre en jeu
   soin: () => [660, 880, 1100, 1320].forEach((f, i) => setTimeout(() => son(f, f, 0.18, "triangle", 0.12), i * 90)),
   victoire: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => son(f, f, 0.25), i * 130)),
 };
