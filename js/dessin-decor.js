@@ -9,11 +9,15 @@ function hasard(n) {
 }
 
 // ---------- Fond ----------
-// Chaque niveau choisit son fond avec « fond » dans niveau.js : "plaine" (par défaut), "foret" ou "grotte".
+// Chaque niveau choisit son fond avec « fond » dans niveau.js : "plaine" (par défaut), "foret", "grotte" ou "desert".
 function dessinerFond() {
   const fond = NIVEAUX[numeroNiveau].fond || "plaine";
   if (fond === "grotte") {
     dessinerFondGrotte();
+    return;
+  }
+  if (fond === "desert") {
+    dessinerFondDesert();
     return;
   }
 
@@ -46,6 +50,62 @@ function dessinerFondGrotte() {
   // Plus près (défile plus vite) : des pointes plus claires
   dessinerPointes(camera.x * 0.35, 50, 1, "#4d3526", 100, 120, 100);
   dessinerPointes(camera.x * 0.35, 470, -1, "#4d3526", 120, 140, 150);
+}
+
+// Dans le désert : un ciel chaud qui pâlit vers l'horizon, un grand soleil,
+// des plateaux rocheux au loin, puis des dunes et des cactus, de plus en plus proches.
+// Plus c'est loin, plus c'est pâle : la chaleur brouille l'air.
+function dessinerFondDesert() {
+  const ciel = ctx.createLinearGradient(0, 0, 0, H);
+  ciel.addColorStop(0, "#5aaee6");
+  ciel.addColorStop(1, "#fde9b8");
+  ctx.fillStyle = ciel;
+  ctx.fillRect(0, 0, W, H);
+
+  // Le soleil : il est si loin qu'il ne défile pas
+  ctx.fillStyle = "rgba(255, 244, 200, 0.3)";
+  ellipse(780, 100, 80, 80);
+  ctx.fillStyle = "rgba(255, 244, 200, 0.5)";
+  ellipse(780, 100, 58, 58);
+  ctx.fillStyle = "#fff7d6";
+  ellipse(780, 100, 42, 42);
+
+  dessinerPlateaux(camera.x * 0.1, 400, "#e7b58e", 560);
+  dessinerCollines(camera.x * 0.2, 420, 80, "#f3d9a2", 420);
+  dessinerRangeeCactus(camera.x * 0.3, 445, "#b5b981", 230, 0.8);
+  dessinerCollines(camera.x * 0.35, 465, 60, "#ebc47e", 280);
+}
+
+// Des plateaux rocheux au sommet plat, avec des falaises raides, tout plats (une seule couleur), posés sur la ligne « base ».
+function dessinerPlateaux(decalage, base, couleur, espace) {
+  ctx.fillStyle = couleur;
+  const debut = Math.floor(decalage / espace) - 1;
+  for (let i = debut; i <= debut + Math.ceil(W / espace) + 2; i++) {
+    const x = i * espace - decalage + (hasard(i + 600) - 0.5) * espace * 0.4;
+    const demi = espace * (0.15 + 0.15 * hasard(i + 700)); // la moitié de la largeur du sommet
+    const h = 60 + 70 * hasard(i + 800);
+    ctx.beginPath();
+    ctx.moveTo(x - demi - 30, base);
+    ctx.lineTo(x - demi, base - h);
+    ctx.lineTo(x + demi, base - h);
+    ctx.lineTo(x + demi + 30, base);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.fillRect(0, base, W, H - base);
+}
+
+// Une rangée de cactus tout plats (une seule couleur), posés sur la ligne « base ».
+// « espace » = distance moyenne entre deux cactus, « taille » = 1 pour environ 80 px de haut.
+// Pas de sol dessous : la couche de dunes suivante cache leur pied.
+function dessinerRangeeCactus(decalage, base, couleur, espace, taille) {
+  ctx.fillStyle = couleur;
+  const debut = Math.floor(decalage / espace) - 1;
+  for (let i = debut; i <= debut + Math.ceil(W / espace) + 2; i++) {
+    const x = i * espace - decalage + (hasard(i + 900) - 0.5) * espace * 0.6;
+    const t = taille * (0.75 + 0.5 * hasard(i + 1000));
+    remplirMorceaux(morceauxCactus(x, base, t, i));
+  }
 }
 
 // Une rangée de pointes de roche qui défile.
@@ -126,6 +186,71 @@ function dessinerDecorations() {
   for (const d of decorations) {
     if (d.x < camera.x - 100 || d.x > camera.x + W + 100) continue; // hors de l'écran
     if (d.type === "arbre") dessinerArbre(d.x, d.y, d.graine);
+    else if (d.type === "cactus") dessinerCactus(d.x, d.y, d.graine);
+  }
+}
+
+// Les morceaux d'un cactus à bras : des rectangles { x, y, l, h, debout }, à remplir avec des coins arrondis.
+// D'abord le tronc, puis pour chaque bras : un bout qui sort du tronc, et un bout qui monte (debout : true).
+// x = milieu du tronc, base = pied du cactus, t = 1 pour 80 px de haut.
+// « graine » choisit la hauteur et la longueur des bras ; parfois, un bras manque.
+function morceauxCactus(x, base, t, graine) {
+  const epTronc = 14 * t;
+  const epBras = 10 * t;
+  const haut = 80 * t;
+  const morceaux = [{ x: x - epTronc / 2, y: base - haut, l: epTronc, h: haut, debout: true }];
+  for (const cote of [-1, 1]) {
+    const g = graine * 3 + cote; // un tirage différent pour chaque bras
+    if (hasard(g + 50) < 0.2) continue;
+    const coude = base - haut * (0.3 + 0.25 * hasard(g + 60)); // le bas du bras
+    const monte = haut * (0.2 + 0.15 * hasard(g + 70));        // de combien il monte
+    const milieuBras = x + cote * (epTronc / 2 + 7 * t);       // le milieu du bout qui monte
+    morceaux.push({
+      x: cote < 0 ? milieuBras - epBras / 2 : x, y: coude - epBras,
+      l: Math.abs(milieuBras - x) + epBras / 2, h: epBras, debout: false,
+    });
+    morceaux.push({ x: milieuBras - epBras / 2, y: coude - monte, l: epBras, h: monte, debout: true });
+  }
+  return morceaux;
+}
+
+// Remplit tous les morceaux d'un coup, avec la couleur en cours
+function remplirMorceaux(morceaux) {
+  ctx.beginPath();
+  for (const m of morceaux) ctx.roundRect(m.x, m.y, m.l, m.h, Math.min(m.l, m.h) / 2);
+  ctx.fill();
+}
+
+// x = milieu du tronc, y = pied du cactus
+function dessinerCactus(x, y, graine) {
+  const t = 1 + hasard(graine) * 0.25; // entre 80 et 100 px de haut
+  const morceaux = morceauxCactus(x, y, t, graine);
+
+  ctx.fillStyle = "#3d7a34";
+  remplirMorceaux(morceaux);
+
+  for (const m of morceaux) {
+    if (!m.debout) continue;
+    // Le côté éclairé, à gauche
+    ctx.fillStyle = "#5fa64b";
+    ctx.fillRect(m.x + m.l * 0.2, m.y + m.l / 2, m.l * 0.25, m.h - m.l);
+    // Les épines : des petits traits clairs qui dépassent des deux côtés
+    ctx.fillStyle = "#ece6b8";
+    for (let e = m.y + 6; e < m.y + m.h - 6; e += 9) {
+      ctx.fillRect(m.x - 2, e, 3, 1.5);
+      ctx.fillRect(m.x + m.l - 1, e + 4, 3, 1.5);
+    }
+  }
+
+  // Une fleur rose en haut du tronc, sur un cactus sur trois environ
+  if (hasard(graine + 30) < 0.35) {
+    const haut = morceaux[0].y;
+    ctx.fillStyle = "#f06292";
+    ellipse(x - 4, haut + 1, 4, 3);
+    ellipse(x + 4, haut + 1, 4, 3);
+    ellipse(x, haut - 2, 4, 4);
+    ctx.fillStyle = "#ffd54f";
+    ellipse(x, haut, 2, 2);
   }
 }
 
@@ -271,6 +396,27 @@ function dessinerTuile(t, x, y, c, r) {
         // dessous du plafond : bord sombre
         ctx.fillStyle = "#4f3119";
         ctx.fillRect(x, y + TILE - 5, TILE, 5);
+      }
+      break;
+    }
+    case "S": {
+      // Sable du désert : sert de sol et de dunes, comme # mais sans herbe
+      ctx.fillStyle = "#d9a556";
+      ctx.fillRect(x, y, TILE, TILE);
+      const h = hasard(c * 7 + r * 13);
+      ctx.fillStyle = "#bf8c40"; // des grains plus sombres
+      ctx.fillRect(x + 4 + h * 10, y + 13 + h * 6, 3, 3);
+      ctx.fillRect(x + 20 - h * 6, y + 25, 3, 3);
+      ctx.fillRect(x + 14, y + 8 + h * 12, 2, 2);
+      ctx.fillStyle = "#ecc67c"; // et d'autres plus clairs
+      ctx.fillRect(x + 24 - h * 8, y + 17 - h * 4, 3, 2);
+      if (!estSolide(tuileA(c, r - 1))) {
+        // on peut marcher dessus : sable clair, avec des rides creusées par le vent
+        ctx.fillStyle = "#f2d28a";
+        ctx.fillRect(x, y, TILE, 6);
+        ctx.fillStyle = "#c69445";
+        ctx.fillRect(x + 2 + h * 6, y + 8, 10, 2);
+        ctx.fillRect(x + 18 - h * 4, y + 11, 9, 2);
       }
       break;
     }

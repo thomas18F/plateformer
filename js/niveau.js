@@ -7,6 +7,7 @@
 //   ?  bloc bonus     o  pièce              ^  pics
 //   P  départ du joueur
 //   R  roche de grotte (sol, murs, plafond : comme # mais sans herbe)
+//   S  sable du désert (sol et dunes : comme # mais sans herbe)
 // Une carte fait 17 lignes de haut : le sol commence à la ligne 15.
 // Le niveau est gagné quand le Pokémon atteint les dernières colonnes de la carte
 // (CASES_ARRIVEE dans reglages.js) : la largeur de la carte, c'est celle de sa plus longue ligne.
@@ -40,6 +41,7 @@
 //   "plaine" : des collines (c'est le fond par défaut si on ne met rien).
 //   "foret"  : les mêmes collines, avec deux rangées d'arbres en plus.
 //   "grotte" : pas de ciel, de la roche brune avec des stalactites et des stalagmites.
+//   "desert" : un ciel chaud et un grand soleil, des plateaux rocheux au loin, des dunes et des cactus.
 //
 // « nom » (facultatif) s'affiche en haut de la carte du monde quand le Pokémon est sur le niveau.
 // Les niveaux sont posés sur la carte dans l'ordre de cette liste : villes et morceaux de chemin
@@ -49,6 +51,7 @@
 // le joueur, les ennemis et les tirs passent à travers.
 //   "arbre" : environ 3 cases de haut, posé en bas de sa case, centré dessus.
 //             Mets-le sur une case juste au-dessus du sol (ligne 14 pour le sol de base).
+//   "cactus" : un cactus à bras, de 2,5 à 3 cases de haut et environ 1,5 case de large, posé et centré comme l'arbre.
 //
 // La liste « centresPokemon » (facultative) marche pareil : chaque centre est un bâtiment
 // de 5 cases de large et 3,5 de haut (TAILLE_CENTRE_POKEMON dans reglages.js), posé en bas de sa case et centré dessus.
@@ -329,6 +332,82 @@ const NIVEAUX = [
       { colonne: 123, ligne: 14, nom: "salameche", capacite: "flammeche" },
       { colonne: 132, ligne: 10, nom: "aspicot", capacite: "dard-venin" },    // sur les briques
       { colonne: 135, ligne: 14, nom: "aspicot", capacite: "balle-ombre" },
+    ],
+  },
+
+  // ---------- Niveau 9 : une petite pause, sans danger, avec un centre Pokémon pour se soigner ----------
+  {
+    nom: "Le centre Pokémon",
+    fond: "plaine",
+    carte: [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "   P",
+      "########################################",
+      "########################################",
+    ],
+    ennemis: [],
+    centresPokemon: [
+      { colonne: 20, ligne: 14 },
+    ],
+  },
+
+  // ---------- Niveau 10 : le désert, avec des dunes, des ruines en briques, une cuvette de pics et des Onix ----------
+  {
+    nom: "Le désert",
+    fond: "desert",
+    carte: [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "                                                                                 ooo",
+      "                                             ooo                                                  ooo           ooo",
+      "                         ooo                                                                 ooo                                         ooo",
+      "                                                                oooo             ?B?",
+      "       ooo  ?                      ooo      B?B?B                                                 B?B          BB?BB",
+      "                         SSS                                  SS    SS       B         B     BBB                                         SSS    ooo",
+      "                        SSSSS                                SSS    SSS      B         B                                                SSSSS",
+      "   P                   SSSSSSS                              SSSS^^^^SSSS     B         B                                ^^             SSSSSSS",
+      "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS   SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS            SSSSSSSSSSSSSSSSSSSSS   SSSSSSSSSSSSSSSSSSSSSSS",
+      "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS   SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS            SSSSSSSSSSSSSSSSSSSSS   SSSSSSSSSSSSSSSSSSSSSSS",
+    ],
+    ennemis: [
+      { colonne: 16, ligne: 14, nom: "aspicot", capacite: "dard-venin" },
+      { colonne: 26, ligne: 11, nom: "salameche", capacite: "flammeche" },    // en haut de la première dune
+      { colonne: 41, ligne: 14, nom: "aspicot", capacite: "anti-air" },       // sous les ruines : il vise ceux qui sautent
+      { colonne: 52, ligne: 14, nom: "onix", capacite: "charge" },
+      { colonne: 69, ligne: 11, nom: "aspicot", capacite: "dard-venin" },     // sur la dune, de l'autre côté des pics
+      { colonne: 82, ligne: 14, nom: "fantominus", capacite: "balle-ombre" }, // dans l'enclos en briques, à la hauteur du Pokémon
+      { colonne: 99, ligne: 10, nom: "aspicot", capacite: "dard-venin" },     // sur la plateforme au-dessus de la fosse
+      { colonne: 107, ligne: 14, nom: "salameche", capacite: "flammeche" },
+      { colonne: 117, ligne: 14, nom: "arcko", capacite: "balle-graine" },
+      { colonne: 130, ligne: 14, nom: "onix", capacite: "charge" },           // il garde l'autre bord du trou
+      { colonne: 138, ligne: 11, nom: "salameche", capacite: "flammeche" },   // en haut de la dernière dune
+    ],
+    decorations: [
+      { colonne: 20, ligne: 14, type: "cactus" },
+      { colonne: 32, ligne: 14, type: "cactus" },
+      { colonne: 56, ligne: 14, type: "cactus" },
+      { colonne: 74, ligne: 14, type: "cactus" },
+      { colonne: 89, ligne: 14, type: "cactus" },
+      { colonne: 104, ligne: 14, type: "cactus" },
+      { colonne: 145, ligne: 14, type: "cactus" },
     ],
   },
 ];
