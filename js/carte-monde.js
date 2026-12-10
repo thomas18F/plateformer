@@ -87,11 +87,22 @@ function centreCase({ c, r }) {
   return { x: c * CASE_CARTE + CASE_CARTE / 2, y: r * CASE_CARTE + CASE_CARTE / 2 };
 }
 
-// VILLES[0] = la case de la ville A, VILLES[1] = celle de B…
+// Une ville dépasse de sa case de BORD_VILLE px de chaque côté. Ce carré est aussi sa hitbox :
+// c'est là qu'on clique pour aller dans la ville (voir « Les clics sur la carte »).
+const BORD_VILLE = 3;
+
+// VILLES[0] = la ville A : { c, r, hitbox }, VILLES[1] = la ville B…
 const VILLES = [];
 CARTE_MONDE.forEach((ligne, r) => {
   [...ligne].forEach((ch, c) => {
-    if (estVille(ch)) VILLES[rangDeLaVille(ch)] = { c, r };
+    if (!estVille(ch)) return;
+    const hitbox = {
+      x: c * CASE_CARTE - BORD_VILLE,
+      y: r * CASE_CARTE - BORD_VILLE,
+      l: CASE_CARTE + 2 * BORD_VILLE,
+      h: CASE_CARTE + 2 * BORD_VILLE,
+    };
+    VILLES[rangDeLaVille(ch)] = { c, r, hitbox };
   });
 });
 // Les villes visitées : A, B, C… jusqu'à la première lettre qui manque
@@ -191,11 +202,53 @@ for (let r = 0; r < CARTE_MONDE.length; r++) {
   }
 }
 
+// ---------- Les clics sur la carte ----------
+// La carte est dessinée dans le canvas : ses villes ne sont pas des éléments de la page qu'on pourrait écouter.
+// On écoute donc la souris sur tout le canvas, et on cherche quelle ville est dessous, avec sa hitbox.
+let souris = null;    // la position de la souris sur le canvas, en pixels du jeu (null : elle n'est pas dessus)
+let clicCarte = null; // l'endroit d'un clic sur la carte, que majCarte n'a pas encore traité
+
+// La position de la souris en pixels du jeu : le canvas est affiché plus ou moins grand selon la fenêtre (style.css)
+function positionSouris(e) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: (e.clientX - rect.left) * W / rect.width,
+    y: (e.clientY - rect.top) * H / rect.height,
+  };
+}
+
+canvas.addEventListener("mousemove", (e) => { souris = positionSouris(e); });
+canvas.addEventListener("mouseleave", () => { souris = null; });
+canvas.addEventListener("click", (e) => {
+  if (etat === "carte") clicCarte = positionSouris(e);
+});
+
+// Le niveau de la ville où l'on peut aller en cliquant sur ce point, ou -1 : pas de ville à cet endroit,
+// une ville encore fermée, ou un Pokémon en train de tomber K.O. (le voyage le remettrait sur pied).
+function niveauDeLaVilleSous(point) {
+  if (joueur.mort) return -1;
+  const clic = { ...point, l: 0, h: 0 }; // un point : une hitbox sans largeur ni hauteur
+  const ville = VILLES.find((v) => v && chevauche(clic, v.hitbox)); // v : une lettre peut manquer
+  const ouverte = ville && ville.etape !== undefined && ville.etape <= niveauMaxAtteint;
+  return ouverte ? ville.etape : -1;
+}
+
 // ---------- La carte ouverte ----------
-// On l'ouvre avec M pendant un niveau (main.js) : elle montre seulement où on en est.
+// On l'ouvre avec M pendant un niveau (main.js) : elle montre où on en est.
 // Le niveau attend derrière, comme en pause ; on le reprend là où on en était.
+// Un clic sur une ville ouverte emmène directement dans son niveau, au départ P.
 function majCarte() {
-  if (appuye.carte || appuye.entree || appuye.pause) etat = "jeu";
+  const n = clicCarte ? niveauDeLaVilleSous(clicCarte) : -1;
+  clicCarte = null;
+  if (n === numeroNiveau) etat = "jeu"; // la ville où il est déjà : on reprend le niveau là où on en était
+  else if (n >= 0) {
+    allerAuNiveau(n);
+    etat = "jeu";
+  } else if (appuye.carte || appuye.entree || appuye.pause) etat = "jeu";
+
+  // La petite main sur une ville où l'on peut aller ; la flèche normale ailleurs, et en quittant la carte
+  const surUneVille = etat === "carte" && souris && niveauDeLaVilleSous(souris) >= 0;
+  canvas.style.cursor = surUneVille ? "pointer" : "";
 }
 
 // ---------- Dessin de la carte ----------
@@ -290,7 +343,7 @@ function dessinerCarte() {
     const n = VILLES[rangDeLaVille(ch)].etape; // pas d'étape : une lettre manque avant elle, elle n'est pas visitée
     const ouverte = n !== undefined && n <= niveauMaxAtteint;
     ctx.fillStyle = ouverte ? coul.villeBord : coul.villeFermeeBord;
-    ctx.fillRect(x - 3, y - 3, CASE_CARTE + 6, CASE_CARTE + 6);
+    ctx.fillRect(x - BORD_VILLE, y - BORD_VILLE, CASE_CARTE + 2 * BORD_VILLE, CASE_CARTE + 2 * BORD_VILLE);
     ctx.fillStyle = ouverte ? coul.ville : coul.villeFermee;
     ctx.fillRect(x - 1, y - 1, CASE_CARTE + 2, CASE_CARTE + 2);
     if (ouverte) {
@@ -355,5 +408,5 @@ function dessinerInfosCarte() {
   texteContour(`Niveau ${numeroNiveau + 1}${nom}`, W / 2, 28, "#ffe27a", 6);
 
   ctx.font = "18px system-ui, sans-serif";
-  texteContour("M ou Entrée : reprendre le niveau", W / 2, H - 24);
+  texteContour("M ou Entrée : reprendre le niveau · Clic sur une ville ouverte : y aller", W / 2, H - 24);
 }

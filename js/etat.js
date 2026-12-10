@@ -116,6 +116,9 @@ function nouvellePartie() {
   rangActif = 0;
   numeroNiveau = 0;
   niveauMaxAtteint = 0;
+  // TEMPORAIRE, à supprimer : toutes les villes sont débloquées dès le début, pour tester le voyage par la carte.
+  // On s'arrête au dernier niveau de NIVEAUX : les villes qui n'ont pas encore de niveau restent fermées.
+  niveauMaxAtteint = NIVEAUX.length - 1;
   niveauxVisites = {};
   pointDeSauvegarde = null;
   nbPieces = 0;
@@ -131,10 +134,17 @@ function nouvellePartie() {
 // L'équipe n'est pas soignée : le joueur garde ses pièces, et chaque Pokémon ses PV, son statut (brûlure, poison…)
 // et son ralentissement (poserJoueur n'y touche pas). Un Pokémon K.O. le reste.
 function changerDeNiveau(sens) {
+  allerAuNiveau(numeroNiveau + sens, sens === 1 ? "gauche" : "droite");
+}
+
+// Va au niveau n, en arrivant par « entree » (voir chargerNiveau).
+// Sert aussi à voyager depuis la carte du monde, en cliquant sur une ville (carte-monde.js) :
+// comme avec changerDeNiveau, le niveau quitté est mémorisé tel quel et l'équipe n'est pas soignée.
+function allerAuNiveau(n, entree = "gauche") {
   niveauxVisites[numeroNiveau] = { grille, pieces, ennemis };
-  numeroNiveau += sens;
+  numeroNiveau = n;
   niveauMaxAtteint = Math.max(niveauMaxAtteint, numeroNiveau);
-  chargerNiveau(sens === 1 ? "gauche" : "droite");
+  chargerNiveau(entree);
 }
 
 // Le Pokémon passe devant un centre Pokémon (joueur.js) : ce centre devient le point de sauvegarde,
