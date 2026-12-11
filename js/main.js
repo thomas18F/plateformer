@@ -13,6 +13,7 @@ function majNiveau(dt, obeitAuxTouches) {
     majCamera(dt);
   }
   majEffets(dt);
+  majPluie(dt); // s'il pleut sur ce niveau (meteo.js)
 }
 
 // ---------- Mise à jour générale ----------
@@ -41,10 +42,12 @@ function mettreAJour(dt) {
       break;
     case "victoire":
       majEffets(dt);
+      majPluie(dt);
       if (appuye.entree) nouvellePartie(); // on n'arrive ici qu'après le dernier niveau
       break;
     case "gameover":
       majEffets(dt);
+      majPluie(dt); // il continue de pleuvoir derrière l'écran K.O.
       // Retour au dernier centre Pokémon ; s'il n'est passé devant aucun, tout recommence au niveau 1
       if (appuye.entree) {
         if (pointDeSauvegarde) reprendreAuCentre();
@@ -67,6 +70,7 @@ function dessiner() {
   }
 
   dessinerFond();
+  dessinerPluieLointaine(); // s'il pleut : le ciel s'assombrit et des gouttes tombent au loin, derrière le décor
 
   ctx.save();
   ctx.translate(-Math.round(camera.x), 0); // tout le monde bouge avec la caméra
@@ -81,6 +85,7 @@ function dessiner() {
   dessinerDefenses(); // les cadres de l'armure et de la baisse de défense, autour des Pokémon
   dessinerTirs();
   dessinerEffets();
+  dessinerPluie(); // les gouttes proches, devant tout le niveau
   ctx.restore();
 
   if (etat !== "titre") dessinerHUD();

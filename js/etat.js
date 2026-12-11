@@ -94,6 +94,7 @@ function chargerNiveau(entree = "gauche") {
   if (entree === "droite") joueur.dir = -1; // il regarde vers la gauche : il vient de la droite
   pointsSurs = [arrivee]; // le premier point sûr du niveau : là où il arrive
   majCamera(0, true); // la caméra commence directement sur le Pokémon
+  preparerMeteo();    // après la caméra : s'il pleut, l'écran se remplit de gouttes autour d'elle (meteo.js)
   chrono = 0;
 }
 

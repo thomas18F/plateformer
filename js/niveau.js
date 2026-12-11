@@ -44,6 +44,10 @@
 //   "grotte" : pas de ciel, de la roche brune avec des stalactites et des stalagmites.
 //   "desert" : un ciel chaud et un grand soleil, des plateaux rocheux au loin, des dunes et des cactus.
 //
+// « meteo » (facultatif) change le temps qu'il fait (voir meteo.js) :
+//   "pluie" : le fond devient gris et sombre, et il pleut. Les gouttes éclaboussent sur le sol et les blocs,
+//             mais ne font rien aux Pokémon. Sans « meteo », il fait beau.
+//
 // « nom » (facultatif) s'affiche en haut de la carte du monde quand le Pokémon est sur le niveau.
 // Les niveaux sont posés sur la carte dans l'ordre de cette liste : villes et morceaux de chemin
 // à la suite (voir carte-monde.js).
@@ -130,6 +134,7 @@ const NIVEAUX = [
   {
     nom: "La forêt",
     fond: "foret",
+    meteo: "pluie",
     carte: [
       "",
       "",
