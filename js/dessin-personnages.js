@@ -895,6 +895,16 @@ function dessinerEffets() {
       ctx.textAlign = "center";
       dessinerPiece(f.x + 8, f.y, 0);
       ctx.globalAlpha = 1;
+    } else if (f.type === "onde") {
+      const avance = 1 - f.t / f.duree;                // de 0 (il part) à 1 (il a fini)
+      const rayon = f.rayon * (1 - (1 - avance) ** 3); // il grandit vite, puis ralentit en arrivant à la portée
+      ctx.globalAlpha = Math.min(1, f.t * 4);          // s'efface sur la fin
+      ctx.strokeStyle = f.couleur;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, rayon, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
     }
   }
 }

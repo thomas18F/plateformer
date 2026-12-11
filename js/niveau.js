@@ -34,8 +34,9 @@
 //   "onix"       : grand serpent de rochers, 2 cases de haut et 2 de large. Il est centré sur sa case et déborde
 //                  sur la case du dessus et d'une demi-case à gauche et à droite : laisse ces cases vides.
 //                  Très lent et très solide (grosse défense), mais l'eau lui fait très mal : ×4, car il est roche et sol.
-//                  Il va bien avec la capacité "charge".
-// « capacite » choisit son tir (voir CAPACITES dans reglages.js).
+//                  Il va bien avec la capacité "charge", ou "armure" (il est alors encore plus solide, mais n'attaque pas).
+// « capacite » choisit sa capacité : un tir, une charge, une armure… (voir CAPACITES dans reglages.js).
+// Un ennemi n'en a qu'une : avec "armure", il ne fait que se protéger ; avec "protection", il protège aussi ses voisins.
 //
 // « fond » choisit le paysage qui défile derrière (voir dessinerFond dans dessin-decor.js) :
 //   "plaine" : des collines (c'est le fond par défaut si on ne met rien).
@@ -388,6 +389,8 @@ const NIVEAUX = [
       "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS   SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS            SSSSSSSSSSSSSSSSSSSSS   SSSSSSSSSSSSSSSSSSSSSSS",
     ],
     ennemis: [
+      { colonne: 10, ligne: 14, nom: "onix", capacite: "armure" },            // il ne fait que se protéger
+      { colonne: 13, ligne: 14, nom: "simularbre", capacite: "protection" },  // il protège l'onix et l'aspicot, à 3 cases de lui
       { colonne: 16, ligne: 14, nom: "aspicot", capacite: "dard-venin" },
       { colonne: 26, ligne: 11, nom: "salameche", capacite: "flammeche" },    // en haut de la première dune
       { colonne: 41, ligne: 14, nom: "aspicot", capacite: "anti-air" },       // sous les ruines : il vise ceux qui sautent

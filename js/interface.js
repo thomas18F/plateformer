@@ -78,12 +78,15 @@ function dessinerCapacites() {
 // Une case de capacité, de centre horizontal « milieu » et de haut « y » :
 //  - prête : cadre et texte blancs ;
 //  - pendant son délai : grisée, et la case se remplit par le bas à mesure que le délai passe ;
-//  - en cours (l'écrasement est actif, ou le Pokémon fonce avec cette charge) : cadre doré.
+//  - en cours (l'écrasement est actif, le Pokémon fonce avec cette charge, ou il a une armure) : cadre doré.
+//    Armure et protection donnent la même armure : si le Pokémon a les deux capacités, leurs deux cases sont dorées.
 function dessinerCaseCapacite(capacite, touche, milieu, y) {
   const taille = TAILLE_CASE_CAPACITE;
   const x = milieu - taille / 2;
   const prete = capacitePrete(joueur, capacite);
-  const enCours = (capacite.effet === "ecrasement" && joueur.dureeEcrasement > 0) || joueur.charge?.capacite === capacite;
+  const enCours = (capacite.effet === "ecrasement" && joueur.dureeEcrasement > 0)
+    || (capacite.effet === "armure" && Boolean(joueur.armure))
+    || joueur.charge?.capacite === capacite;
   const reste = capacite.delai > 0 ? (joueur.attentes[capacite.id] || 0) / capacite.delai : 0; // part du délai qui reste : de 1 à 0
   const couleurTexte = prete ? "#fff" : "#b4bac8";
 

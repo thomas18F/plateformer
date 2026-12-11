@@ -7,6 +7,11 @@ function ajouterTexte(x, y, texte, couleur = "#fff") {
   effets.push({ type: "texte", x, y, texte, couleur, t: 0.8 });
 }
 
+// Un cercle qui part de (x, y) et s'agrandit jusqu'à « rayon » px en s'effaçant : montre la portée d'une capacité (protection)
+function ajouterOnde(x, y, rayon, couleur) {
+  effets.push({ type: "onde", x, y, rayon, couleur, t: 0.6, duree: 0.6 });
+}
+
 // Le Pokémon gagne n pièces : une pièce saute depuis (x, y), puis « n×● » monte et s'efface
 function gagnerPieces(n, x, y) {
   nbPieces += n;

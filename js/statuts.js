@@ -1,5 +1,6 @@
 // =====================================================
-//  Un Pokémon touché par une capacité, les statuts (brûlure, poison…) et le ralentissement (sécrétion)
+//  Un Pokémon touché par une capacité, les statuts (brûlure, poison…), le ralentissement (sécrétion),
+//  l'armure (armure, protection) et la baisse de défense (mimi-queue)
 //  Les réglages des statuts sont dans STATUTS (reglages.js).
 // =====================================================
 
@@ -29,13 +30,14 @@ function subirContrecoup(attaquant, capacite, pvPerdusParLaCible) {
 
 // Les dégâts d'une capacité :
 //   (attaque de l'attaquant + attaque de la capacité − défense de la cible) × efficacité des types
-// L'attaque et la défense viennent de leurs fiches du POKEDEX, l'efficacité des types de la cible telle qu'elle est maintenant.
+// L'attaque et la défense viennent de leurs fiches du POKEDEX (la défense change avec une armure ou une mimi-queue : defenseDe),
+// l'efficacité des types de la cible telle qu'elle est maintenant.
 // Arrondis à un nombre entier de PV, et au moins 1 PV (même si la défense est plus forte que l'attaque),
 // sauf si la capacité n'a aucun effet sur la cible (×0).
 function calculerDegats(attaquant, capacite, cible) {
   const multiplicateur = efficacite(capacite.type, cible);
   if (multiplicateur === 0) return 0;
-  const avantTypes = attaquant.espece.attaque + capacite.attaque - cible.espece.defense;
+  const avantTypes = attaquant.espece.attaque + capacite.attaque - defenseDe(cible);
   return Math.max(1, Math.round(avantTypes * multiplicateur));
 }
 
@@ -111,6 +113,86 @@ function facteurVitesse(cible) {
   return cible.ralentissement ? cible.ralentissement.facteur : 1;
 }
 
+// Les capacités d'armure (« facteurDefense », « duree » et « portee » dans CAPACITES) protègent celui qui les utilise,
+// et avec une portée (protection), ses alliés autour de lui : leur défense est multipliée par « facteurDefense »
+// pendant « duree » secondes. Une protection montre sa portée : un cercle part de lui et s'agrandit jusqu'à elle.
+// Ce n'est pas un statut : un Pokémon brûlé, empoisonné ou ralenti peut aussi avoir son armure.
+// Deux armures ne se cumulent pas (la même deux fois, ou armure et protection) :
+// la dernière reçue remplace l'autre, et repart pour toute sa durée.
+function proteger(utilisateur, capacite, camp) {
+  for (const allie of alliesAPortee(utilisateur, capacite.portee, camp)) {
+    allie.armure = { facteur: capacite.facteurDefense, tempsRestant: capacite.duree };
+    ajouterTexte(milieuX(allie), allie.y - 28, "Défense +", COULEUR_ARMURE);
+  }
+  if (capacite.portee) ajouterOnde(milieuX(utilisateur), milieuY(utilisateur), capacite.portee, COULEUR_ARMURE);
+  sons.armure();
+}
+
+// Ceux que protège une armure : celui qui l'utilise, et s'il y a une « portee », les Pokémon de son camp
+// dont le milieu est à « portee » px ou moins du sien (en cercle).
+// Son camp : les ennemis encore debout pour un ennemi, même ceux qui ne sont pas encore arrivés à l'écran
+// (leur armure ne s'use qu'à partir de là : voir majEnnemis) ; pour le joueur, seulement son Pokémon en jeu.
+function alliesAPortee(utilisateur, portee, camp) {
+  if (!portee) return [utilisateur];
+  const allies = camp === "joueur" ? [joueur] : ennemis.filter((e) => !e.mort);
+  return aPortee(utilisateur, allies, portee);
+}
+
+// Les capacités de baisse de défense (« facteurDefense », « duree » et « portee » dans CAPACITES) : mimi-queue.
+// Tous les adversaires dans le cercle ont leur défense multipliée par « facteurDefense » pendant « duree » secondes ;
+// le cercle se voit, comme pour une protection.
+// Comme l'armure, ce n'est pas un statut, et deux baisses de défense ne se cumulent pas :
+// la dernière reçue remplace l'autre, et repart pour toute sa durée.
+// Une armure et une baisse de défense, elles, sont rangées à part et se multiplient (voir defenseDe).
+function affaiblir(utilisateur, capacite, camp) {
+  for (const cible of adversairesAPortee(utilisateur, capacite.portee, camp)) {
+    cible.baisseDefense = { facteur: capacite.facteurDefense, tempsRestant: capacite.duree };
+    ajouterTexte(milieuX(cible), cible.y - 28, "Défense −", COULEUR_BAISSE_DEFENSE);
+  }
+  ajouterOnde(milieuX(utilisateur), milieuY(utilisateur), capacite.portee, COULEUR_BAISSE_DEFENSE);
+  sons.baisseDefense();
+}
+
+// Ceux qu'atteint une baisse de défense : les adversaires dont le milieu est à « portee » px ou moins
+// de celui de l'utilisateur (en cercle). Pour le Pokémon, ce sont les ennemis encore debout ;
+// pour un ennemi, c'est le Pokémon, sauf quand il est invulnérable, comme pour un tir
+// (pendant la transition ou juste après être entré en jeu : voir majTirs dans tirs.js).
+function adversairesAPortee(utilisateur, portee, camp) {
+  const adversaires = camp === "joueur"
+    ? ennemis.filter((e) => !e.mort)
+    : [joueur].filter((j) => etat === "jeu" && !estInvincible(j));
+  return aPortee(utilisateur, adversaires, portee);
+}
+
+// Ceux de la liste dont le milieu est à « portee » px ou moins de celui du centre (en cercle)
+function aPortee(centre, liste, portee) {
+  return liste.filter((p) => Math.hypot(milieuX(p) - milieuX(centre), milieuY(p) - milieuY(centre)) <= portee);
+}
+
+// À chaque image : l'armure et la baisse de défense s'usent, puis s'arrêtent au bout de leur durée
+function majDefense(cible, dt) {
+  cible.armure = apresUsure(cible.armure, dt);
+  cible.baisseDefense = apresUsure(cible.baisseDefense, dt);
+}
+
+// Une armure ou une baisse de défense après « dt » secondes de plus : null quand elle est finie
+function apresUsure(changement, dt) {
+  if (!changement) return null;
+  changement.tempsRestant -= dt;
+  return changement.tempsRestant > 0 ? changement : null;
+}
+
+// La défense de la cible : celle de sa fiche du POKEDEX, multipliée par le facteur de son armure (plus haute)
+// et par celui de sa baisse de défense (plus basse) s'il en a. Les deux se multiplient : ×1,2 et ×0,8 donnent ×0,96.
+function defenseDe(cible) {
+  return cible.espece.defense * facteurDe(cible.armure) * facteurDe(cible.baisseDefense);
+}
+
+// Le facteur d'une armure ou d'une baisse de défense, ou 1 s'il n'y en a pas
+function facteurDe(changement) {
+  return changement ? changement.facteur : 1;
+}
+
 // Des petites bulles de la couleur du statut montent le long des Pokémon qui en ont un
 function dessinerStatuts() {
   for (const cible of [joueur, ...ennemis]) {
@@ -139,4 +221,30 @@ function dessinerRalentissements() {
     ctx.fillRect(cible.x, cible.y + cible.h * 0.7, cible.l, 2);
   }
   ctx.globalAlpha = 1;
+}
+
+// Un cadre entoure les Pokémon dont la défense est changée :
+//  - plein et bleu pour une armure ;
+//  - en pointillés et orange, un peu plus large, pour une baisse de défense (les deux cadres s'il a les deux).
+function dessinerDefenses() {
+  ctx.lineWidth = 2;
+  for (const cible of [joueur, ...ennemis]) {
+    if (cible.mort) continue;
+    dessinerCadreDefense(cible, cible.armure, COULEUR_ARMURE, 3, []);
+    dessinerCadreDefense(cible, cible.baisseDefense, COULEUR_BAISSE_DEFENSE, 6, [4, 3]);
+  }
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+}
+
+// Un de ces cadres, à « ecart » px autour de la hitbox (« tirets » : [] pour un trait plein, [4, 3] pour des pointillés).
+// Il pulse doucement, puis clignote vite pendant ses 3 dernières secondes : bientôt, il s'arrête.
+function dessinerCadreDefense(cible, changement, couleur, ecart, tirets) {
+  if (!changement) return;
+  const finProche = changement.tempsRestant < 3;
+  if (finProche && Math.floor(temps * 8) % 2 === 0) return;
+  ctx.globalAlpha = finProche ? 0.9 : 0.6 + 0.3 * Math.sin(temps * 4);
+  ctx.strokeStyle = couleur;
+  ctx.setLineDash(tirets);
+  ctx.strokeRect(cible.x - ecart, cible.y - ecart, cible.l + ecart * 2, cible.h + ecart * 2);
 }

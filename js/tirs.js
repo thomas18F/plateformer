@@ -30,6 +30,11 @@ function milieuX(ent) {
   return ent.x + ent.l / 2;
 }
 
+// Le milieu (en y) d'un Pokémon ou d'un ennemi
+function milieuY(ent) {
+  return ent.y + ent.h / 2;
+}
+
 // Sur qui tombe un tir « ciel » : l'adversaire le plus proche du tireur en x (de milieu à milieu),
 // s'il est à « visee » px ou moins ; sinon, le tireur lui-même (la pierre lui tombe dessus sans le blesser).
 // Les adversaires : les ennemis encore debout pour le Pokémon, le Pokémon pour un ennemi.
@@ -129,6 +134,9 @@ function majAttentes(utilisateur, dt) {
 // Le Pokémon (ou un ennemi) lance une capacité, si elle est prête (voir capacitePrete) ; son délai démarre aussitôt.
 //  - un écrasement : pendant « duree » secondes, il blesse les ennemis sur lesquels il retombe (voir majJoueur) ;
 //  - une charge : il s'arrête un instant puis fonce devant lui (voir charge.js) ;
+//  - une armure : sa défense augmente pendant un moment, et celle de ses alliés proches pour une protection
+//    (voir proteger dans statuts.js) ;
+//  - une baisse de défense : celle des adversaires autour de lui baisse pendant un moment (voir affaiblir dans statuts.js) ;
 //  - un projectile : un seul tir, ou toute une rafale si la capacité en a une
 //    (« rafale » dans CAPACITES, comme balle graine). Le premier projectile part tout de suite,
 //    les suivants sont tirés par majRafales, un toutes les « intervalle » secondes.
@@ -141,6 +149,14 @@ function activerCapacite(utilisateur, capacite, camp) {
   }
   if (capacite.effet === "charge") {
     lancerCharge(utilisateur, capacite, sensDuTireur(utilisateur, camp));
+    return;
+  }
+  if (capacite.effet === "armure") {
+    proteger(utilisateur, capacite, camp);
+    return;
+  }
+  if (capacite.effet === "baisse-defense") {
+    affaiblir(utilisateur, capacite, camp);
     return;
   }
   tirer(utilisateur, capacite, camp);

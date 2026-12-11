@@ -78,6 +78,7 @@ function dessiner() {
   dessinerJoueur();
   dessinerStatuts(); // les bulles de brûlure ou de poison, par-dessus les Pokémon
   dessinerRalentissements(); // les fils de sécrétion, par-dessus les Pokémon aussi
+  dessinerDefenses(); // les cadres de l'armure et de la baisse de défense, autour des Pokémon
   dessinerTirs();
   dessinerEffets();
   ctx.restore();

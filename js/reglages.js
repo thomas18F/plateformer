@@ -49,7 +49,7 @@ const POKEDEX = [
 // Capacités disponibles dans le jeu : description indépendante des utilisateurs.
 //   nom   : le nom affiché dans le jeu : dans le bandeau et dans le petit texte d'aide sous le jeu (voir interface.js)
 //   type  : le type Pokémon de la capacité (« feu », « poison »…), comme les types du POKEDEX
-//   effet : ce que fait la capacité : « projectile » (un tir), « ecrasement » ou « charge »
+//   effet : ce que fait la capacité : « projectile » (un tir), « ecrasement », « charge », « armure » ou « baisse-defense »
 //   delai : secondes minimum entre deux lancements de cette capacité par un même Pokémon (le joueur comme les ennemis),
 //           comptées dès le lancement : elles englobent la préparation et le dash d'une charge, ou toute une rafale
 //           (voir capacitePrete dans tirs.js)
@@ -84,6 +84,23 @@ const POKEDEX = [
 //   vitesseDash  : vitesse du dash (px/s)
 //   Il ne blesse que pendant le dash, une fois chaque Pokémon qu'il percute.
 //   Un ennemi ne charge que si ce dash, lancé maintenant, percuterait le Pokémon.
+// Pour une armure (armure, protection : voir proteger dans statuts.js) :
+//   facteurDefense : la défense de ceux qu'elle protège est multipliée par ce nombre (1.2 = +20 %)…
+//   duree          : … pendant ces secondes. Garde un « delai » plus long que la « duree » :
+//                    sinon il la relance avant la fin, et il est protégé tout le temps.
+//   portee (facultatif) : sans portée, elle ne protège que celui qui l'utilise ;
+//                    avec, elle protège tous les Pokémon de son camp dont le milieu est à « portee » px ou moins
+//                    du sien, en cercle, lui compris (pour le joueur, c'est seulement son Pokémon en jeu).
+//   Deux armures ne se cumulent pas : la dernière reçue remplace l'autre et repart pour toute sa « duree ».
+//   Elle ne touche personne : un ennemi la lance dès qu'elle est prête.
+// Pour une baisse de défense (mimi-queue : voir affaiblir dans statuts.js) :
+//   facteurDefense : la défense des adversaires touchés est multipliée par ce nombre (0.8 = −20 %)…
+//   duree          : … pendant ces secondes
+//   portee         : elle touche tous les adversaires dont le milieu est à « portee » px ou moins de celui qui l'utilise (en cercle)
+//   Deux baisses de défense ne se cumulent pas : la dernière reçue remplace l'autre et repart pour toute sa « duree ».
+//   Une armure et une baisse de défense, elles, se multiplient : ×1,2 puis ×0,8, la défense est à ×0,96.
+//   Un ennemi ne la lance que si le Pokémon est dans le cercle.
+//   Garde un « delai » plus long que la « duree » : sinon, tant que le Pokémon reste à côté, il est affaibli tout le temps.
 const CAPACITES = [
   {
     id: "flammeche",
@@ -216,6 +233,35 @@ const CAPACITES = [
     distanceDash: 256,
     vitesseDash: 640,
   },
+  {
+    id: "armure", // défense ×1,2 pendant 20 s, puis 10 s sans protection avant de pouvoir la relancer
+    nom: "Armure",
+    type: "normal",
+    effet: "armure",
+    delai: 30,
+    facteurDefense: 1.2,
+    duree: 20,
+  },
+  {
+    id: "protection", // comme l'armure, mais pour tout son camp à 128 px ou moins : 20 s de protection, puis 25 s sans
+    nom: "Protection",
+    type: "normal",
+    effet: "armure",
+    delai: 45,
+    facteurDefense: 1.2,
+    duree: 20,
+    portee: 128,
+  },
+  {
+    id: "mimi-queue", // la défense des adversaires à 128 px ou moins baisse de 20 % pendant 20 s
+    nom: "Mimi-queue",
+    type: "normal",
+    effet: "baisse-defense",
+    delai: 30,
+    facteurDefense: 0.8,
+    duree: 20,
+    portee: 128,
+  },
 ];
 
 // Les statuts qu'une capacité peut infliger (champ « statut » d'une capacité, dans CAPACITES).
@@ -272,7 +318,7 @@ const EQUIPE_JOUEUR = [
     capacites: [
       { action: "capacite1", capacite: "boule-roc" },
       { action: "capacite2", capacite: "jet-pierre" },
-      { action: "capacite3", capacite: "damocles" },
+      { action: "capacite3", capacite: "mimi-queue" },
     ],
   },
   {
@@ -298,3 +344,5 @@ const COULEUR_DEGATS_JOUEUR = "#ff5c5c"; // le Pokémon est touché
 const COULEUR_DEGATS_ENNEMI = "#ffe27a"; // un ennemi est touché
 const COULEUR_SOIN = "#7dff9a";          // le texte « Soigné ! » au centre Pokémon
 const COULEUR_RALENTISSEMENT = "#ffffff"; // le texte « Ralenti ! » et les fils collés sur un Pokémon ralenti (sécrétion)
+const COULEUR_ARMURE = "#9fd3ff";         // le texte « Défense + » et le cadre autour d'un Pokémon protégé (armure)
+const COULEUR_BAISSE_DEFENSE = "#ff9e5e"; // le texte « Défense − » et le cadre en pointillés autour d'un Pokémon affaibli (mimi-queue)

@@ -18,6 +18,8 @@ function creerEnnemi(x, y, nom, capaciteId) {
     charge: null,  // sa charge en cours (voir charge.js)
     statut: null,  // brûlure, poison… (voir statuts.js)
     ralentissement: null, // sécrétion (voir ralentir dans statuts.js)
+    armure: null,  // sa défense augmentée (voir proteger dans statuts.js)
+    baisseDefense: null, // sa défense baissée (voir affaiblir dans statuts.js)
     actif: false, mort: false, ejecte: false, timer: 0, anim: Math.random() * 10,
   };
 }
@@ -42,6 +44,7 @@ function majEnnemis(dt) {
     majStatut(e, dt); // la brûlure ou le poison font perdre des PV de temps en temps
     if (e.mort) continue;
     majRalentissement(e, dt);
+    majDefense(e, dt); // son armure et sa baisse de défense s'usent
     // Pendant une charge, c'est elle qui décide de sa vitesse : arrêt, puis dash (voir charge.js)
     const enCharge = majCharge(e, dt);
     if (!enCharge) e.vx = sensEnnemi(e) * vitesseEnnemi(e); // il ralentit dès qu'il est touché, et repart à sa vitesse dès la fin
@@ -74,6 +77,7 @@ function majEnnemis(dt) {
     if (etat === "jeu" && chevauche(e, joueur)) toucherParCharge(e, joueur);
 
     // Attaque : si sa capacité est prête (son délai est écoulé) et qu'elle toucherait le Pokémon
+    // (une armure, qui ne touche personne : dès qu'elle est prête)
     majAttentes(e, dt);
     if (e.capacite && capacitePrete(e, e.capacite) && peutToucher(e, e.capacite, joueur)) {
       activerCapacite(e, e.capacite, "ennemi");
@@ -116,11 +120,17 @@ function deplacerEnnemi(e, dt) {
 // L'ennemi toucherait-il la cible s'il utilisait cette capacité maintenant ?
 // Chaque sorte de capacité (« effet » dans CAPACITES) a sa propre façon de le savoir :
 //  - un projectile : on lance un tir fantôme et on regarde s'il arrive jusqu'à la cible (tirPeutToucher dans tirs.js) ;
-//  - une charge : on fait foncer un ennemi fantôme et on regarde s'il percute la cible (chargePeutToucher dans charge.js).
+//  - une charge : on fait foncer un ennemi fantôme et on regarde s'il percute la cible (chargePeutToucher dans charge.js) ;
+//  - une armure (armure, protection) : elle ne touche personne, il la lance dès qu'elle est prête. Comme son délai est plus long
+//    que sa durée (voir CAPACITES), il est protégé, puis sans protection un moment, et ainsi de suite.
+//    Son délai ne compte qu'une fois l'ennemi à l'écran : il la lance donc dès qu'il apparaît.
+//  - une baisse de défense (mimi-queue) : si la cible est dans son cercle (adversairesAPortee dans statuts.js).
 // Pour donner aux ennemis une autre sorte de capacité, il faudra ajouter sa règle ici (et la lancer dans activerCapacite).
 function peutToucher(e, capacite, cible) {
   if (capacite.effet === "projectile") return tirPeutToucher(e, capacite, "ennemi", cible);
   if (capacite.effet === "charge") return chargePeutToucher(e, capacite, cible);
+  if (capacite.effet === "armure") return true;
+  if (capacite.effet === "baisse-defense") return adversairesAPortee(e, capacite.portee, "ennemi").includes(cible);
   return false;
 }
 

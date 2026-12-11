@@ -40,6 +40,8 @@ function poserJoueur(x, y) {
     dureeEcrasement: 0,
     charge: null, // sa charge en cours (voir charge.js)
     attentes: {}, // secondes à attendre avant de pouvoir relancer chaque capacité (voir capacitePrete dans tirs.js)
+    armure: null, // sa défense augmentée (voir proteger dans statuts.js) : elle repart à zéro, comme les délais
+    baisseDefense: null, // sa défense baissée (voir affaiblir dans statuts.js) : pareil
     types: [...joueur.espece.types], // une copie, comme pour les ennemis : on peut la changer sans toucher au POKEDEX
     delaiPics: 0,   // tant que c'est > 0, les pics ne blessent pas
     invincible: 0,  // tant que c'est > 0, rien ne le blesse (voir envoyerPokemon)
@@ -135,6 +137,7 @@ function majJoueur(dt, obeitAuxTouches = true) {
     if (j.mort) return;
   }
   majRalentissement(j, dt);
+  majDefense(j, dt); // son armure et sa baisse de défense s'usent
   majStatut(j, dt); // la brûlure ou le poison font perdre des PV de temps en temps
   if (j.mort) return;
 
