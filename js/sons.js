@@ -36,6 +36,7 @@ const sons = {
   chute: () => son(700, 120, 0.4, "triangle", 0.12), // tombé dans un trou
   armure: () => { son(600, 600, 0.06, "triangle", 0.1); setTimeout(() => son(1200, 1500, 0.25, "triangle", 0.08), 60); }, // un « ting » métallique
   baisseDefense: () => { son(700, 650, 0.08, "triangle", 0.1); setTimeout(() => son(500, 300, 0.25, "triangle", 0.1), 90); }, // deux notes qui descendent
+  pluie: () => [[700, 1500], [500, 1100], [850, 1800]].forEach(([debut, fin], i) => setTimeout(() => son(debut, fin, 0.09, "sine", 0.12), i * 120)), // plic, ploc, plic
   mort: () => son(520, 60, 0.9, "sawtooth", 0.06),
   envoi: () => [440, 660, 880].forEach((f, i) => setTimeout(() => son(f, f * 1.2, 0.12), i * 70)), // un Pokémon entre en jeu
   soin: () => [660, 880, 1100, 1320].forEach((f, i) => setTimeout(() => son(f, f, 0.18, "triangle", 0.12), i * 90)),

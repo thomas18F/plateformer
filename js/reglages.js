@@ -49,7 +49,7 @@ const POKEDEX = [
 // Capacités disponibles dans le jeu : description indépendante des utilisateurs.
 //   nom   : le nom affiché dans le jeu : dans le bandeau et dans le petit texte d'aide sous le jeu (voir interface.js)
 //   type  : le type Pokémon de la capacité (« feu », « poison »…), comme les types du POKEDEX
-//   effet : ce que fait la capacité : « projectile » (un tir), « ecrasement », « charge », « armure » ou « baisse-defense »
+//   effet : ce que fait la capacité : « projectile » (un tir), « ecrasement », « charge », « armure », « baisse-defense » ou « meteo »
 //   delai : secondes minimum entre deux lancements de cette capacité par un même Pokémon (le joueur comme les ennemis),
 //           comptées dès le lancement : elles englobent la préparation et le dash d'une charge, ou toute une rafale
 //           (voir capacitePrete dans tirs.js)
@@ -101,6 +101,12 @@ const POKEDEX = [
 //   Une armure et une baisse de défense, elles, se multiplient : ×1,2 puis ×0,8, la défense est à ×0,96.
 //   Un ennemi ne la lance que si le Pokémon est dans le cercle.
 //   Garde un « delai » plus long que la « duree » : sinon, tant que le Pokémon reste à côté, il est affaibli tout le temps.
+// Pour une météo (danse pluie : voir changerMeteo dans meteo.js) :
+//   meteo : le temps qu'il fait ensuite, sur tout le niveau : « pluie » (pour l'instant, la seule météo du jeu)…
+//   duree : … pendant ces secondes ; puis le niveau reprend sa propre météo (« meteo » dans niveau.js).
+//   Elle s'arrête aussi quand le Pokémon change de niveau. Relancée avant la fin, elle repart pour toute sa « duree ».
+//   La pluie ne fait rien aux Pokémon : elle change seulement le ciel et mouille le décor.
+//   Un ennemi ne la lance que s'il ne fait pas déjà ce temps-là.
 const CAPACITES = [
   {
     id: "flammeche",
@@ -262,6 +268,15 @@ const CAPACITES = [
     duree: 20,
     portee: 128,
   },
+  {
+    id: "danse-pluie", // il pleut pendant 20 s sur tout le niveau, puis 10 s avant de pouvoir la relancer
+    nom: "Danse pluie",
+    type: "eau",
+    effet: "meteo",
+    delai: 30,
+    meteo: "pluie",
+    duree: 20,
+  },
 ];
 
 // Les statuts qu'une capacité peut infliger (champ « statut » d'une capacité, dans CAPACITES).
@@ -333,7 +348,7 @@ const EQUIPE_JOUEUR = [
     pokemon: "tiplouf",
     capacites: [
       { action: "capacite1", capacite: "pistolet-a-eau" },
-      { action: "capacite2", capacite: "secretion" },
+      { action: "capacite2", capacite: "danse-pluie" },
       { action: "capacite3", capacite: "damocles" },
     ],
   },
@@ -346,3 +361,4 @@ const COULEUR_SOIN = "#7dff9a";          // le texte « Soigné ! » au centre P
 const COULEUR_RALENTISSEMENT = "#ffffff"; // le texte « Ralenti ! » et les fils collés sur un Pokémon ralenti (sécrétion)
 const COULEUR_ARMURE = "#9fd3ff";         // le texte « Défense + » et le cadre autour d'un Pokémon protégé (armure)
 const COULEUR_BAISSE_DEFENSE = "#ff9e5e"; // le texte « Défense − » et le cadre en pointillés autour d'un Pokémon affaibli (mimi-queue)
+const COULEUR_PLUIE = "#7fc8ff";          // le texte « Il pleut ! » au-dessus du Pokémon qui lance la danse pluie

@@ -137,6 +137,7 @@ function majAttentes(utilisateur, dt) {
 //  - une armure : sa défense augmente pendant un moment, et celle de ses alliés proches pour une protection
 //    (voir proteger dans statuts.js) ;
 //  - une baisse de défense : celle des adversaires autour de lui baisse pendant un moment (voir affaiblir dans statuts.js) ;
+//  - une météo : le temps change sur tout le niveau pendant un moment (voir changerMeteo dans meteo.js) ;
 //  - un projectile : un seul tir, ou toute une rafale si la capacité en a une
 //    (« rafale » dans CAPACITES, comme balle graine). Le premier projectile part tout de suite,
 //    les suivants sont tirés par majRafales, un toutes les « intervalle » secondes.
@@ -157,6 +158,10 @@ function activerCapacite(utilisateur, capacite, camp) {
   }
   if (capacite.effet === "baisse-defense") {
     affaiblir(utilisateur, capacite, camp);
+    return;
+  }
+  if (capacite.effet === "meteo") {
+    changerMeteo(utilisateur, capacite);
     return;
   }
   tirer(utilisateur, capacite, camp);

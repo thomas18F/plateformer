@@ -1,7 +1,14 @@
 // =====================================================
-//  La météo : la pluie sur les niveaux qui ont « meteo: "pluie" » (niveau.js)
+//  La météo : la pluie sur les niveaux qui ont « meteo: "pluie" » (niveau.js),
+//  et celle qu'amène une capacité de météo (danse pluie, dans CAPACITES)
 // =====================================================
 
+// Le temps qu'il fait vient de deux endroits :
+//   - le niveau lui-même (« meteo » dans niveau.js) : sans rien, il fait beau ;
+//   - une capacité de météo (danse pluie) : pendant sa « duree », elle remplace celle du niveau (voir changerMeteo).
+// La pluie n'arrive pas d'un coup : sa force monte peu à peu de 0 à 1 (le ciel s'assombrit, les gouttes se multiplient),
+// et redescend de même quand elle s'arrête.
+//
 // La pluie est faite de deux couches :
 //   - au loin, derrière le décor : des traits fins et pâles qui défilent lentement (comme les collines).
 //     Ils ne touchent rien : ils sont calculés à partir de l'heure, sans rien retenir (dessinerPluieLointaine).
@@ -10,38 +17,68 @@
 
 const VENT_PLUIE = -90;           // vitesse de côté des gouttes (px/s) : négatif = elles partent vers la gauche
 const VITESSE_PLUIE = 750;        // vitesse de chute moyenne des gouttes proches (px/s)
-const DENSITE_PLUIE = 0.8;        // gouttes proches qui naissent chaque seconde, pour chaque px de largeur
+const DENSITE_PLUIE = 0.8;        // gouttes proches qui naissent chaque seconde, pour chaque px de largeur (quand la pluie est à fond)
 const DUREE_ECLABOUSSURE = 0.25;  // secondes que dure une éclaboussure
+const DUREE_FONDU_PLUIE = 2;      // secondes que met la pluie pour arriver à fond, ou pour s'arrêter
 const MARGE_PLUIE = 300;          // les gouttes naissent aussi un peu en dehors de l'écran (px),
                                   // pour qu'il pleuve déjà là où la caméra va arriver
 
+let meteoLancee = null; // la météo amenée par une capacité (danse pluie) : { nom, tempsRestant }, ou null s'il n'y en a pas
+let forcePluie = 0;     // de 0 (pas une goutte) à 1 (pluie à fond)
 let gouttes = [];       // les gouttes proches : { x, y, vy } (le bas de la goutte, en px dans le niveau)
 let eclaboussures = []; // { x, y, t } : là où une goutte s'est écrasée, et le temps qu'il lui reste
-let horlogePluie = 0;   // avance seulement quand la pluie tombe : en pause, les deux couches s'arrêtent ensemble
+let horlogePluie = 0;   // avance seulement quand le jeu avance : en pause, les deux couches s'arrêtent ensemble
 let gouttesEnAttente = 0; // les morceaux de goutte pas encore nés (on ne fait naître que des gouttes entières)
 
-function ilPleut() {
-  return NIVEAUX[numeroNiveau].meteo === "pluie";
+// Le temps qu'il fait en ce moment : celui d'une capacité de météo s'il y en a une, sinon celui du niveau
+function meteoActuelle() {
+  if (meteoLancee) return meteoLancee.nom;
+  return NIVEAUX[numeroNiveau].meteo || "beau";
 }
 
-// En arrivant dans un niveau (chargerNiveau) : on oublie la pluie du niveau d'avant.
-// S'il pleut ici, on la fait tomber une seconde en avance, pour que l'écran soit déjà plein de gouttes.
+function ilPleut() {
+  return meteoActuelle() === "pluie";
+}
+
+// En arrivant dans un niveau (chargerNiveau) : on oublie la pluie du niveau d'avant, et la danse pluie s'arrête.
+// S'il pleut ici, la pluie est déjà à fond, et on la fait tomber une seconde en avance
+// pour que l'écran soit déjà plein de gouttes.
 function preparerMeteo() {
+  meteoLancee = null;
   gouttes = [];
   eclaboussures = [];
   gouttesEnAttente = 0;
-  if (!ilPleut()) return;
-  for (let i = 0; i < 60; i++) majPluie(1 / 60);
+  forcePluie = ilPleut() ? 1 : 0;
+  if (forcePluie === 0) return;
+  for (let i = 0; i < 60; i++) majMeteo(1 / 60);
 }
 
-function majPluie(dt) {
-  if (!ilPleut()) return;
+// Une capacité de météo (« meteo » et « duree » dans CAPACITES) : il fait ce temps-là sur tout le niveau
+// pendant « duree » secondes, puis le niveau reprend le sien. Relancée avant la fin, elle repart pour toute sa durée.
+// Pour l'instant, la seule météo du jeu est la pluie.
+function changerMeteo(utilisateur, capacite) {
+  meteoLancee = { nom: capacite.meteo, tempsRestant: capacite.duree };
+  ajouterTexte(milieuX(utilisateur), utilisateur.y - 28, "Il pleut !", COULEUR_PLUIE);
+  sons.pluie();
+}
+
+function majMeteo(dt) {
+  // La danse pluie s'use ; à la fin, le niveau reprend sa propre météo
+  if (meteoLancee) {
+    meteoLancee.tempsRestant -= dt;
+    if (meteoLancee.tempsRestant <= 0) meteoLancee = null;
+  }
+
+  // La force de la pluie monte vers 1 quand il pleut, et redescend vers 0 sinon
+  const pas = dt / DUREE_FONDU_PLUIE;
+  forcePluie = ilPleut() ? Math.min(1, forcePluie + pas) : Math.max(0, forcePluie - pas);
+  if (forcePluie === 0 && gouttes.length === 0 && eclaboussures.length === 0) return; // il fait beau : rien à faire
   horlogePluie += dt;
 
-  // De nouvelles gouttes naissent juste au-dessus du haut de l'écran
+  // De nouvelles gouttes naissent juste au-dessus du haut de l'écran : plus la pluie est forte, plus il y en a
   const gauche = camera.x - MARGE_PLUIE;
   const largeur = W + 2 * MARGE_PLUIE;
-  gouttesEnAttente += DENSITE_PLUIE * largeur * dt;
+  gouttesEnAttente += DENSITE_PLUIE * forcePluie * largeur * dt;
   while (gouttesEnAttente >= 1) {
     gouttesEnAttente -= 1;
     gouttes.push({
@@ -74,27 +111,30 @@ function majPluie(dt) {
 
 // ---------- Dessin ----------
 
-// Juste après le fond (dans l'écran, pas dans le niveau) : le ciel s'assombrit et il pleut au loin
+// Juste après le fond (dans l'écran, pas dans le niveau) : le ciel s'assombrit et il pleut au loin,
+// d'autant plus que la pluie est forte
 function dessinerPluieLointaine() {
-  if (!ilPleut()) return;
+  if (forcePluie === 0) return;
 
   // Un temps gris : les couleurs du fond perdent leur éclat, puis s'assombrissent un peu
   ctx.save();
   ctx.globalCompositeOperation = "saturation"; // garde la lumière de chaque couleur, mais lui retire sa vivacité
-  ctx.globalAlpha = 0.55;
+  ctx.globalAlpha = 0.55 * forcePluie;
   ctx.fillStyle = "#808080";
   ctx.fillRect(0, 0, W, H);
   ctx.restore();
-  ctx.fillStyle = "rgba(35, 45, 70, 0.35)";
+  ctx.fillStyle = `rgba(35, 45, 70, ${0.35 * forcePluie})`;
   ctx.fillRect(0, 0, W, H);
 
   // Des traits fins qui tombent moins vite et défilent moins vite que le niveau : ils ont l'air plus loin.
   // Chaque trait i a sa place et sa vitesse, tirées au hasard une fois pour toutes (hasard dans dessin-decor.js) ;
   // quand il sort de l'écran par le bas ou par un côté, il revient de l'autre côté.
+  // Quand la pluie commence, seuls les premiers traits de la liste tombent, puis de plus en plus.
   ctx.strokeStyle = "rgba(200, 215, 240, 0.3)";
   ctx.lineWidth = 1;
   ctx.beginPath();
-  for (let i = 0; i < 160; i++) {
+  const nombre = Math.round(160 * forcePluie);
+  for (let i = 0; i < nombre; i++) {
     const vitesse = VITESSE_PLUIE * (0.45 + 0.15 * hasard(i + 2000));
     const x = modulo(hasard(i + 1000) * W + horlogePluie * VENT_PLUIE * 0.5 - camera.x * 0.3, W);
     const y = modulo(hasard(i + 3000) * H + horlogePluie * vitesse, H + 20) - 10;
@@ -104,10 +144,9 @@ function dessinerPluieLointaine() {
   ctx.stroke();
 }
 
-// Par-dessus tout le niveau (dans le niveau : la caméra est déjà appliquée) : les gouttes proches et leurs éclaboussures
+// Par-dessus tout le niveau (dans le niveau : la caméra est déjà appliquée) : les gouttes proches et leurs éclaboussures.
+// Quand la pluie s'arrête, les dernières gouttes finissent de tomber.
 function dessinerPluie() {
-  if (!ilPleut()) return;
-
   // Chaque goutte est un trait, un peu plus long quand elle tombe vite. Tous les traits d'un coup : c'est plus rapide.
   ctx.strokeStyle = "rgba(215, 230, 255, 0.6)";
   ctx.lineWidth = 1.5;
