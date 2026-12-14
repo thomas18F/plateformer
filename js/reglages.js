@@ -32,7 +32,7 @@ const DUREE_INVINCIBILITE = 2; // secondes pendant lesquelles rien ne blesse le 
 //   valeur  : pièces gagnées quand on bat un ennemi de cette espèce
 //   attaque : s'ajoute à l'attaque de la capacité qu'il utilise
 //   defense : se retire des dégâts qu'il reçoit d'une capacité
-//             Dégâts = (attaque du Pokémon + attaque de la capacité − défense de la cible) × efficacité des types
+//             Dégâts = (attaque du Pokémon + attaque de la capacité) × efficacité × 100 / (100 + 5 × défense)
 //             (voir calculerDegats dans statuts.js)
 // Le dessin de chaque Pokémon est dans dessin-personnages.js.
 const POKEDEX = [
