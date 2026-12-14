@@ -105,7 +105,7 @@ const POKEDEX = [
 //   meteo : le temps qu'il fait ensuite, sur tout le niveau : « pluie » (pour l'instant, la seule météo du jeu)…
 //   duree : … pendant ces secondes ; puis le niveau reprend sa propre météo (« meteo » dans niveau.js).
 //   Elle s'arrête aussi quand le Pokémon change de niveau. Relancée avant la fin, elle repart pour toute sa « duree ».
-//   La pluie ne fait rien aux Pokémon : elle change seulement le ciel et mouille le décor.
+//   Sous la pluie, les capacités Eau font ×1,1 dégâts et les capacités Feu ×0,9.
 //   Un ennemi ne la lance que s'il ne fait pas déjà ce temps-là.
 const CAPACITES = [
   {

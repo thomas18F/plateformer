@@ -35,7 +35,7 @@ function subirContrecoup(attaquant, capacite, pvPerdusParLaCible) {
 // Arrondis à un nombre entier de PV, et au moins 1 PV (même si la défense est plus forte que l'attaque),
 // sauf si la capacité n'a aucun effet sur la cible (×0).
 function calculerDegats(attaquant, capacite, cible) {
-  const multiplicateur = efficacite(capacite.type, cible);
+  const multiplicateur = efficacite(capacite.type, cible) * multiplicateurMeteo(capacite.type);
   if (multiplicateur === 0) return 0;
   const attaque = attaquant.espece.attaque + capacite.attaque;
   const defense = defenseDe(cible);

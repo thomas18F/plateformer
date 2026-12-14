@@ -46,7 +46,7 @@
 //
 // « meteo » (facultatif) change le temps qu'il fait (voir meteo.js) :
 //   "pluie" : le fond devient gris et sombre, et il pleut. Les gouttes éclaboussent sur le sol et les blocs,
-//             mais ne font rien aux Pokémon. Sans « meteo », il fait beau.
+//             et modifie les dégâts : capacités Eau ×1,1, capacités Feu ×0,9. Sans « meteo », il fait beau.
 // Une capacité de météo (danse pluie, dans CAPACITES) peut aussi faire pleuvoir un moment sur n'importe quel niveau.
 //
 // « nom » (facultatif) s'affiche en haut de la carte du monde quand le Pokémon est sur le niveau.

@@ -40,6 +40,14 @@ function ilPleut() {
   return meteoActuelle() === "pluie";
 }
 
+// La pluie renforce les capacités Eau et atténue les capacités Feu.
+function multiplicateurMeteo(typeAttaque) {
+  if (!ilPleut()) return 1;
+  if (typeAttaque === "eau") return 1.1;
+  if (typeAttaque === "feu") return 0.9;
+  return 1;
+}
+
 // En arrivant dans un niveau (chargerNiveau) : on oublie la pluie du niveau d'avant, et la danse pluie s'arrête.
 // S'il pleut ici, la pluie est déjà à fond, et on la fait tomber une seconde en avance
 // pour que l'écran soit déjà plein de gouttes.
