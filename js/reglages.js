@@ -32,7 +32,7 @@ const DUREE_INVINCIBILITE = 2; // secondes pendant lesquelles rien ne blesse le 
 //   valeur  : pièces gagnées quand on bat un ennemi de cette espèce
 //   attaque : s'ajoute à l'attaque de la capacité qu'il utilise
 //   defense : se retire des dégâts qu'il reçoit d'une capacité
-//             Dégâts = (attaque du Pokémon + attaque de la capacité) × efficacité × 100 / (100 + 5 × défense)
+//             Dégâts = (attaque du Pokémon + attaque de la capacité) × efficacité × météo × 100 / (100 + 5 × défense)
 //             (voir calculerDegats dans statuts.js)
 // Le dessin de chaque Pokémon est dans dessin-personnages.js.
 const POKEDEX = [
@@ -105,8 +105,8 @@ const POKEDEX = [
 //   meteo : le temps qu'il fait ensuite, sur tout le niveau : « pluie », « tempete-sable » ou « neige » (les mêmes que « meteo » dans niveau.js)…
 //   duree : … pendant ces secondes ; puis le niveau reprend sa propre météo (« meteo » dans niveau.js).
 //   Elle s'arrête aussi quand le Pokémon change de niveau. Relancée avant la fin, elle repart pour toute sa « duree ».
-//   Sous la pluie, les capacités Eau font ×1,1 dégâts et les capacités Feu ×0,9.
-//   La tempête de sable et la neige ne changent pas les dégâts, mais elles arrêtent la pluie (une météo lancée remplace toujours l'autre).
+//   Chaque météo renforce un type de capacité et en affaiblit un autre (MULTIPLICATEURS_METEO, plus bas).
+//   Une seule météo à la fois : la dernière lancée remplace l'autre, et ses multiplicateurs aussi.
 //   Un ennemi ne la lance que s'il ne fait pas déjà ce temps-là.
 const CAPACITES = [
   {
@@ -336,6 +336,16 @@ const EFFICACITES = {
   tenebres: { combat: 0.5, psy: 2, spectre: 2, tenebres: 0.5, fee: 0.5 },
   acier:    { feu: 0.5, eau: 0.5, electrik: 0.5, glace: 2, roche: 2, acier: 0.5, fee: 2 },
   fee:      { feu: 0.5, combat: 2, poison: 0.5, dragon: 2, tenebres: 2, acier: 0.5 },
+};
+
+// Les dégâts selon la météo : MULTIPLICATEURS_METEO[temps qu'il fait][type de la capacité] = multiplicateur des dégâts.
+// Il s'ajoute à celui des types (les deux se multiplient), pour le joueur comme pour les ennemis,
+// que la météo vienne du niveau ou d'une capacité.
+// Un type absent de la liste vaut 1 (dégâts normaux), et quand il fait beau, tout vaut 1.
+const MULTIPLICATEURS_METEO = {
+  "pluie":         { eau: 1.1, feu: 0.9 },      // l'eau éteint le feu
+  "tempete-sable": { roche: 1.1, eau: 0.9 },    // l'air sec absorbe l'eau
+  "neige":         { glace: 1.1, plante: 0.9 }, // le gel abîme les plantes
 };
 
 // Contrôles du joueur

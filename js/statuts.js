@@ -29,9 +29,10 @@ function subirContrecoup(attaquant, capacite, pvPerdusParLaCible) {
 }
 
 // Les dégâts d'une capacité :
-//   (attaque de l'attaquant + attaque de la capacité) × efficacité des types × 100 / (100 + 5 × défense de la cible)
+//   (attaque de l'attaquant + attaque de la capacité) × efficacité des types × météo × 100 / (100 + 5 × défense de la cible)
 // L'attaque et la défense viennent de leurs fiches du POKEDEX (la défense change avec une armure ou une mimi-queue : defenseDe),
-// l'efficacité des types de la cible telle qu'elle est maintenant.
+// l'efficacité des types de la cible telle qu'elle est maintenant,
+// et la météo du temps qu'il fait quand la capacité touche (multiplicateurMeteo dans meteo.js).
 // Arrondis à un nombre entier de PV, et au moins 1 PV (même si la défense est plus forte que l'attaque),
 // sauf si la capacité n'a aucun effet sur la cible (×0).
 function calculerDegats(attaquant, capacite, cible) {

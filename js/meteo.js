@@ -20,12 +20,14 @@
 // La tempête de sable a aussi deux couches, l'une derrière le décor (dessinerTempeteLointaine), l'autre devant tout
 // le niveau (dessinerTempete). Chacune a un voile de sable, des nuages de poussière et des grains emportés par le vent.
 // Rien n'y touche rien : tout est calculé à partir du chemin parcouru par le vent, comme la pluie au loin.
-// Elle ne fait rien aux Pokémon et ne change pas les dégâts : c'est seulement un décor.
+// Elle ne blesse personne.
 //
 // La neige marche comme la tempête de sable, mais avec trois couches de flocons (COUCHES_NEIGE) : deux derrière
 // le niveau (dessinerNeigeLointaine), une devant (dessinerNeige). Ils descendent doucement en se balançant.
 // Plus une couche est proche, plus ses flocons sont gros, rapides et rares : c'est ce qui donne la profondeur.
-// C'est aussi seulement un décor.
+// Elle ne blesse personne non plus.
+//
+// Chaque météo change les dégâts de certaines capacités (multiplicateurMeteo).
 
 const VENT_PLUIE = -90;           // vitesse de côté des gouttes (px/s) : négatif = elles partent vers la gauche
 const VITESSE_PLUIE = 750;        // vitesse de chute moyenne des gouttes proches (px/s)
@@ -87,12 +89,9 @@ function ilNeige() {
   return meteoActuelle() === "neige";
 }
 
-// La pluie renforce les capacités Eau et atténue les capacités Feu.
+// Le multiplicateur des dégâts d'une capacité de ce type avec le temps qu'il fait (MULTIPLICATEURS_METEO dans reglages.js)
 function multiplicateurMeteo(typeAttaque) {
-  if (!ilPleut()) return 1;
-  if (typeAttaque === "eau") return 1.1;
-  if (typeAttaque === "feu") return 0.9;
-  return 1;
+  return MULTIPLICATEURS_METEO[meteoActuelle()]?.[typeAttaque] ?? 1; // absent de la table, ou beau temps : ×1
 }
 
 // En arrivant dans un niveau (chargerNiveau) : on oublie la pluie du niveau d'avant, et la météo lancée par une capacité s'arrête.
