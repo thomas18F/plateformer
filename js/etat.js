@@ -48,7 +48,7 @@ function chargerNiveau(entree = "gauche") {
       const x = c * TILE;
       const y = r * TILE;
       let tuile = " ";
-      if ("#RSXB?^".includes(ch)) tuile = ch;
+      if ("#RSNXB?^".includes(ch)) tuile = ch;
       else if (ch === "o") pieces.push({ x: x + 8, y: y + 6, l: 16, h: 20 });
       else if (ch === "P") depart = { x, y }; // le coin de la case : poserJoueur pose le Pokémon en bas, au milieu
       rangee.push(tuile);

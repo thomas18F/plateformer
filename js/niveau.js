@@ -8,6 +8,7 @@
 //   P  départ du joueur
 //   R  roche de grotte (sol, murs, plafond : comme # mais sans herbe)
 //   S  sable du désert (sol et dunes : comme # mais sans herbe)
+//   N  neige (sol, marches et plateformes : comme # mais sans herbe)
 // Une carte fait 17 lignes de haut : le sol commence à la ligne 15.
 // Le niveau est gagné quand le Pokémon atteint les dernières colonnes de la carte
 // (CASES_ARRIVEE dans reglages.js) : la largeur de la carte, c'est celle de sa plus longue ligne.
@@ -35,6 +36,8 @@
 //                  sur la case du dessus et d'une demi-case à gauche et à droite : laisse ces cases vides.
 //                  Très lent et très solide (grosse défense), mais l'eau lui fait très mal : ×4, car il est roche et sol.
 //                  Il va bien avec la capacité "charge", ou "armure" (il est alors encore plus solide, mais n'attaque pas).
+//   "tiplouf"    : petit pingouin bleu, tient dans sa case (comme le joueur). Lent mais solide.
+//                  Il va bien avec la capacité "pistolet-a-eau".
 // « capacite » choisit sa capacité : un tir, une charge, une armure… (voir CAPACITES dans reglages.js).
 // Un ennemi n'en a qu'une : avec "armure", il ne fait que se protéger ; avec "protection", il protège aussi ses voisins.
 //
@@ -43,6 +46,7 @@
 //   "foret"  : les mêmes collines, avec deux rangées d'arbres en plus.
 //   "grotte" : pas de ciel, de la roche brune avec des stalactites et des stalagmites.
 //   "desert" : un ciel chaud et un grand soleil, des plateaux rocheux au loin, des dunes et des cactus.
+//   "neige"  : un ciel d'hiver pâle, des montagnes aux sommets blancs, des collines enneigées et des sapins.
 //
 // « meteo » (facultatif) change le temps qu'il fait (voir meteo.js) :
 //   "pluie" : le fond devient gris et sombre, et il pleut. Les gouttes éclaboussent sur le sol et les blocs,
@@ -60,6 +64,7 @@
 //   "arbre" : environ 3 cases de haut, posé en bas de sa case, centré dessus.
 //             Mets-le sur une case juste au-dessus du sol (ligne 14 pour le sol de base).
 //   "cactus" : un cactus à bras, de 2,5 à 3 cases de haut et environ 1,5 case de large, posé et centré comme l'arbre.
+//   "sapin" : un sapin couvert de neige, de 3 à 4 cases de haut et environ 2 cases de large, posé et centré comme l'arbre.
 //
 // La liste « centresPokemon » (facultative) marche pareil : chaque centre est un bâtiment
 // de 5 cases de large et 3,5 de haut (TAILLE_CENTRE_POKEMON dans reglages.js), posé en bas de sa case et centré dessus.
@@ -420,6 +425,61 @@ const NIVEAUX = [
       { colonne: 89, ligne: 14, type: "cactus" },
       { colonne: 104, ligne: 14, type: "cactus" },
       { colonne: 145, ligne: 14, type: "cactus" },
+    ],
+  },
+
+  // ---------- Niveau 11 : la neige, avec une montagne à escalader, une crevasse et des Tiplouf ----------
+  {
+    nom: "La montagne enneigée",
+    fond: "neige",
+    carte: [
+      "",
+      "",
+      "",
+      "                                                  oo ? oo",
+      "",
+      "",
+      "",
+      "                                                NNNNNNNNNNN",
+      "                               ooo              NNNNNNNNNNN                                           ooo",
+      "                                     NNNNNNNNNNNNNNNNNNNNNN",
+      "                                     NNNNNNNNNNNNNNNNNNNNNNNNNNNNN                              oooo",
+      "       ooo  ?                        NNNNNNNNNNNNNNNNNNNNNNNNNNNNN         B?B                        NNN           ooooo                   B?B?B",
+      "                            NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN                                                                       X         X",
+      "                            NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN                        NNNN                                     X         X",
+      "   P                        NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN                                             ^^^                 X         X",
+      "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN   NNNNNNNNN               NNNNNNNNNNNNNNNNNNNN    NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN",
+      "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN   NNNNNNNNN               NNNNNNNNNNNNNNNNNNNN    NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN",
+    ],
+    ennemis: [
+      { colonne: 17, ligne: 14, nom: "tiplouf", capacite: "pistolet-a-eau" },
+      { colonne: 24, ligne: 14, nom: "aspicot", capacite: "dard-venin" },
+      { colonne: 33, ligne: 11, nom: "arcko", capacite: "balle-graine" },       // sur la première marche de la montagne
+      { colonne: 43, ligne: 8, nom: "tiplouf", capacite: "pistolet-a-eau" },    // sur la deuxième
+      { colonne: 54, ligne: 6, nom: "onix", capacite: "boule-roc" },            // il garde le sommet
+      { colonne: 63, ligne: 9, nom: "aspicot", capacite: "secretion" },         // dans la descente : il ralentit
+      { colonne: 78, ligne: 14, nom: "simularbre", capacite: "jet-pierre" },    // au pied de la montagne : ses pierres tombent du ciel
+      { colonne: 87, ligne: 14, nom: "aspicot", capacite: "mimi-queue" },       // il baisse la défense du Pokémon…
+      { colonne: 91, ligne: 14, nom: "tiplouf", capacite: "pistolet-a-eau" },   // … et celui-ci en profite
+      { colonne: 100, ligne: 15, nom: "fantominus", capacite: "anti-air" },     // au fond de la crevasse : il vise ceux qui sautent au-dessus
+      { colonne: 112, ligne: 14, nom: "aspicot", capacite: "dard-venin" },
+      { colonne: 124, ligne: 14, nom: "arcko", capacite: "balle-graine" },      // de l'autre côté des pics
+      { colonne: 142, ligne: 14, nom: "onix", capacite: "charge" },             // coincé entre les deux colonnes de pierre
+      { colonne: 153, ligne: 14, nom: "tiplouf", capacite: "pistolet-a-eau" },
+    ],
+    decorations: [
+      { colonne: 6, ligne: 14, type: "sapin" },
+      { colonne: 21, ligne: 14, type: "sapin" },
+      { colonne: 35, ligne: 11, type: "sapin" },
+      { colonne: 40, ligne: 8, type: "sapin" },
+      { colonne: 61, ligne: 9, type: "sapin" },
+      { colonne: 70, ligne: 12, type: "sapin" },
+      { colonne: 85, ligne: 14, type: "sapin" },
+      { colonne: 109, ligne: 14, type: "sapin" },
+      { colonne: 122, ligne: 14, type: "sapin" },
+      { colonne: 134, ligne: 14, type: "sapin" },
+      { colonne: 150, ligne: 14, type: "sapin" },
+      { colonne: 158, ligne: 14, type: "sapin" },
     ],
   },
 ];

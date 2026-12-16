@@ -9,7 +9,7 @@ function hasard(n) {
 }
 
 // ---------- Fond ----------
-// Chaque niveau choisit son fond avec « fond » dans niveau.js : "plaine" (par défaut), "foret", "grotte" ou "desert".
+// Chaque niveau choisit son fond avec « fond » dans niveau.js : "plaine" (par défaut), "foret", "grotte", "desert" ou "neige".
 function dessinerFond() {
   const fond = NIVEAUX[numeroNiveau].fond || "plaine";
   if (fond === "grotte") {
@@ -18,6 +18,10 @@ function dessinerFond() {
   }
   if (fond === "desert") {
     dessinerFondDesert();
+    return;
+  }
+  if (fond === "neige") {
+    dessinerFondNeige();
     return;
   }
 
@@ -108,6 +112,64 @@ function dessinerRangeeCactus(decalage, base, couleur, espace, taille) {
   }
 }
 
+// Dans la neige : un ciel d'hiver pâle, des montagnes aux sommets blancs,
+// puis des collines enneigées et des sapins, de plus en plus proches.
+function dessinerFondNeige() {
+  const ciel = ctx.createLinearGradient(0, 0, 0, H);
+  ciel.addColorStop(0, "#86b4da");
+  ciel.addColorStop(1, "#e6f0f8");
+  ctx.fillStyle = ciel;
+  ctx.fillRect(0, 0, W, H);
+
+  dessinerNuages(camera.x * 0.05);
+  dessinerMontagnes(camera.x * 0.1, 410, "#9db6d0", "#f3f8fd", 300);
+  dessinerCollines(camera.x * 0.2, 425, 70, "#dbe7f2", 380);
+  dessinerRangeeSapins(camera.x * 0.3, 450, "#9dbac6", 90, 0.6);
+  dessinerCollines(camera.x * 0.35, 470, 60, "#c9daea", 260);
+}
+
+// Des montagnes pointues au sommet couvert de neige, posées sur la ligne « base ».
+// « espace » = distance moyenne entre deux sommets.
+function dessinerMontagnes(decalage, base, couleur, neige, espace) {
+  const debut = Math.floor(decalage / espace) - 1;
+  for (let i = debut; i <= debut + Math.ceil(W / espace) + 2; i++) {
+    const x = i * espace - decalage + (hasard(i + 1100) - 0.5) * espace * 0.4;
+    const h = 170 + 110 * hasard(i + 1200);
+    const demi = h * 0.9; // la moitié de la largeur du pied
+    ctx.fillStyle = couleur;
+    triangle(x, base - h, x - demi, base, x + demi, base);
+    ctx.fillStyle = neige;
+    calotteDeNeige(x, base - h, demi * 0.35, h * 0.35);
+  }
+  ctx.fillStyle = couleur;
+  ctx.fillRect(0, base, W, H - base);
+}
+
+// La neige posée sur une pointe (une montagne, un étage de sapin) : elle suit les deux pentes
+// et s'arrête en dents de scie. x, y = la pointe ; demi = la moitié de sa largeur en bas ; h = sa hauteur.
+function calotteDeNeige(x, y, demi, h) {
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x + demi, y + h);
+  ctx.lineTo(x + demi * 0.45, y + h * 0.75);
+  ctx.lineTo(x + demi * 0.1, y + h * 1.1);
+  ctx.lineTo(x - demi * 0.35, y + h * 0.75);
+  ctx.lineTo(x - demi, y + h);
+  ctx.closePath();
+  ctx.fill();
+}
+
+// Une rangée de sapins tout plats (une seule couleur), posés sur la ligne « base ».
+// Pas de sol dessous, comme pour les cactus : la couche de collines suivante cache leur pied.
+function dessinerRangeeSapins(decalage, base, couleur, espace, taille) {
+  ctx.fillStyle = couleur;
+  const debut = Math.floor(decalage / espace) - 1;
+  for (let i = debut; i <= debut + Math.ceil(W / espace) + 2; i++) {
+    const x = i * espace - decalage + (hasard(i + 1300) - 0.5) * espace * 0.6;
+    silhouetteSapin(x, base, taille * (0.75 + 0.5 * hasard(i + 1400)));
+  }
+}
+
 // Une rangée de pointes de roche qui défile.
 // « bord » = hauteur où s'arrête la roche pleine.
 // sens = 1 : la roche est en haut et les pointes pendent (stalactites) ;
@@ -187,6 +249,7 @@ function dessinerDecorations() {
     if (d.x < camera.x - 100 || d.x > camera.x + W + 100) continue; // hors de l'écran
     if (d.type === "arbre") dessinerArbre(d.x, d.y, d.graine);
     else if (d.type === "cactus") dessinerCactus(d.x, d.y, d.graine);
+    else if (d.type === "sapin") dessinerSapin(d.x, d.y, d.graine);
   }
 }
 
@@ -274,6 +337,25 @@ function dessinerArbre(x, y, graine) {
   ellipse(x - 6 * t, haut - 20 * t, 24 * t, 18 * t);
   ctx.fillStyle = "#62c94a";
   ellipse(x - 12 * t, haut - 28 * t, 10 * t, 7 * t);
+}
+
+// x = milieu du tronc, y = pied du sapin
+function dessinerSapin(x, y, graine) {
+  const t = 0.9 + hasard(graine) * 0.25; // entre 100 et 125 px de haut
+
+  ctx.fillStyle = "#5d4030";
+  ctx.fillRect(x - 5 * t, y - 16 * t, 10 * t, 16 * t);
+
+  // Trois étages, du plus large en bas au plus petit en haut : chacun cache la pointe de celui du dessous
+  for (const [pointe, bas, demi] of [[64, 12, 36], [88, 36, 29], [110, 62, 21]]) {
+    const haut = y - pointe * t;
+    ctx.fillStyle = "#2f6b57";
+    triangle(x, haut, x - demi * t, y - bas * t, x + demi * t, y - bas * t);
+    ctx.fillStyle = "#24543f"; // le côté à l'ombre, à droite
+    triangle(x, haut, x + demi * 0.3 * t, y - bas * t, x + demi * t, y - bas * t);
+    ctx.fillStyle = "#f4f9ff";
+    calotteDeNeige(x, haut, demi * 0.62 * t, (pointe - bas) * 0.62 * t);
+  }
 }
 
 // ---------- Centres Pokémon : dessinés derrière les personnages, ils ne bloquent personne ----------
@@ -417,6 +499,28 @@ function dessinerTuile(t, x, y, c, r) {
         ctx.fillStyle = "#c69445";
         ctx.fillRect(x + 2 + h * 6, y + 8, 10, 2);
         ctx.fillRect(x + 18 - h * 4, y + 11, 9, 2);
+      }
+      break;
+    }
+    case "N": {
+      // Neige : sert de sol, de marches et de plateformes, comme # mais sans herbe.
+      // Bleutée à l'ombre, pour qu'on la distingue bien des collines blanches du fond
+      ctx.fillStyle = "#8fb2d3";
+      ctx.fillRect(x, y, TILE, TILE);
+      const h = hasard(c * 7 + r * 13);
+      ctx.fillStyle = "#7a9fc4"; // des creux plus sombres
+      ctx.fillRect(x + 3 + h * 10, y + 20 - h * 4, 7, 3);
+      ctx.fillStyle = "#b4cfe6"; // et des éclats de glace plus clairs
+      ctx.fillRect(x + 21 - h * 6, y + 25, 5, 2);
+      ctx.fillRect(x + 22 - h * 10, y + 15 + h * 5, 2, 2);
+      if (!estSolide(tuileA(c, r - 1))) {
+        // on peut marcher dessus : neige fraîche, qui déborde un peu plus bas par endroits
+        ctx.fillStyle = "#dbe9f5";
+        ctx.fillRect(x, y, TILE, 10);
+        ctx.fillRect(x + 3 + h * 4, y + 10, 8, 4);
+        ctx.fillRect(x + 19 + h * 4, y + 10, 6, 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(x, y, TILE, 6);
       }
       break;
     }
