@@ -125,7 +125,7 @@ function deplacerEnnemi(e, dt) {
 //    que sa durée (voir CAPACITES), il est protégé, puis sans protection un moment, et ainsi de suite.
 //    Son délai ne compte qu'une fois l'ennemi à l'écran : il la lance donc dès qu'il apparaît.
 //  - une baisse de défense (mimi-queue) : si la cible est dans son cercle (adversairesAPortee dans statuts.js).
-//  - une météo (danse pluie, tempête de sable) : elle ne touche personne, il la lance dès qu'elle est prête, sauf s'il fait déjà ce temps-là.
+//  - une météo (danse pluie, tempête de sable, chute de neige) : elle ne touche personne, il la lance dès qu'elle est prête, sauf s'il fait déjà ce temps-là.
 // Pour donner aux ennemis une autre sorte de capacité, il faudra ajouter sa règle ici (et la lancer dans activerCapacite).
 function peutToucher(e, capacite, cible) {
   if (capacite.effet === "projectile") return tirPeutToucher(e, capacite, "ennemi", cible);

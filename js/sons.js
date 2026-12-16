@@ -38,6 +38,7 @@ const sons = {
   baisseDefense: () => { son(700, 650, 0.08, "triangle", 0.1); setTimeout(() => son(500, 300, 0.25, "triangle", 0.1), 90); }, // deux notes qui descendent
   pluie: () => [[700, 1500], [500, 1100], [850, 1800]].forEach(([debut, fin], i) => setTimeout(() => son(debut, fin, 0.09, "sine", 0.12), i * 120)), // plic, ploc, plic
   tempeteSable: () => { son(110, 380, 0.4, "sawtooth", 0.04); setTimeout(() => son(380, 90, 0.7, "sawtooth", 0.05), 300); }, // une rafale de vent qui monte, puis retombe
+  neige: () => [1568, 1319, 1047].forEach((f, i) => setTimeout(() => son(f, f * 0.98, 0.4, "sine", 0.07), i * 150)), // trois notes douces qui descendent, comme des flocons
   mort: () => son(520, 60, 0.9, "sawtooth", 0.06),
   envoi: () => [440, 660, 880].forEach((f, i) => setTimeout(() => son(f, f * 1.2, 0.12), i * 70)), // un Pokémon entre en jeu
   soin: () => [660, 880, 1100, 1320].forEach((f, i) => setTimeout(() => son(f, f, 0.18, "triangle", 0.12), i * 90)),

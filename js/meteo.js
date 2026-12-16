@@ -1,15 +1,15 @@
 // =====================================================
-//  La météo : la pluie ou la tempête de sable sur les niveaux qui ont « meteo: "pluie" »
-//  ou « meteo: "tempete-sable" » (niveau.js), et celle qu'amène une capacité de météo
-//  (danse pluie ou tempête de sable, dans CAPACITES)
+//  La météo : la pluie, la tempête de sable ou la neige sur les niveaux qui ont « meteo: "pluie" »,
+//  « meteo: "tempete-sable" » ou « meteo: "neige" » (niveau.js), et celle qu'amène une capacité de météo
+//  (danse pluie, tempête de sable ou chute de neige, dans CAPACITES)
 // =====================================================
 
 // Le temps qu'il fait vient de deux endroits :
 //   - le niveau lui-même (« meteo » dans niveau.js) : sans rien, il fait beau ;
-//   - une capacité de météo (danse pluie, tempête de sable) : pendant sa « duree », elle remplace celle du niveau (voir changerMeteo).
+//   - une capacité de météo (danse pluie, tempête de sable, chute de neige) : pendant sa « duree », elle remplace celle du niveau (voir changerMeteo).
 // La pluie n'arrive pas d'un coup : sa force monte peu à peu de 0 à 1 (le ciel s'assombrit, les gouttes se multiplient),
-// et redescend de même quand elle s'arrête. La tempête de sable a sa propre force : quand l'une remplace l'autre,
-// la première s'en va pendant que la seconde arrive.
+// et redescend de même quand elle s'arrête. La tempête de sable et la neige ont chacune leur propre force :
+// quand une météo en remplace une autre, la première s'en va pendant que la seconde arrive.
 //
 // La pluie est faite de deux couches :
 //   - au loin, derrière le décor : des traits fins et pâles qui défilent lentement (comme les collines).
@@ -21,18 +21,36 @@
 // le niveau (dessinerTempete). Chacune a un voile de sable, des nuages de poussière et des grains emportés par le vent.
 // Rien n'y touche rien : tout est calculé à partir du chemin parcouru par le vent, comme la pluie au loin.
 // Elle ne fait rien aux Pokémon et ne change pas les dégâts : c'est seulement un décor.
+//
+// La neige marche comme la tempête de sable, mais avec trois couches de flocons (COUCHES_NEIGE) : deux derrière
+// le niveau (dessinerNeigeLointaine), une devant (dessinerNeige). Ils descendent doucement en se balançant.
+// Plus une couche est proche, plus ses flocons sont gros, rapides et rares : c'est ce qui donne la profondeur.
+// C'est aussi seulement un décor.
 
 const VENT_PLUIE = -90;           // vitesse de côté des gouttes (px/s) : négatif = elles partent vers la gauche
 const VITESSE_PLUIE = 750;        // vitesse de chute moyenne des gouttes proches (px/s)
 const DENSITE_PLUIE = 0.8;        // gouttes proches qui naissent chaque seconde, pour chaque px de largeur (quand la pluie est à fond)
 const DUREE_ECLABOUSSURE = 0.25;  // secondes que dure une éclaboussure
-const DUREE_FONDU_METEO = 2;      // secondes que met la pluie ou la tempête de sable pour arriver à fond, ou pour s'arrêter
+const DUREE_FONDU_METEO = 2;      // secondes que met une météo pour arriver à fond, ou pour s'arrêter
 const MARGE_PLUIE = 300;          // les gouttes naissent aussi un peu en dehors de l'écran (px),
                                   // pour qu'il pleuve déjà là où la caméra va arriver
 const VENT_SABLE = -650;          // vitesse moyenne des grains de sable proches (px/s) : négatif = vers la gauche, comme la pluie
 const GRAINS_SABLE = 170;         // grains proches à l'écran (quand la tempête est à fond)
+const VENT_NEIGE = -0.4;          // de combien les flocons vont de côté quand ils descendent de 1 px : négatif = vers la gauche, comme la pluie
+// Les couches de flocons, de la plus lointaine à la plus proche :
+//   nombre    : flocons à l'écran (quand la neige est à fond)
+//   rayon     : celui d'un flocon moyen (px) ;   vitesse : sa vitesse de chute (px/s)
+//               Les flocons d'une couche vont de 80 % à 120 % de ces deux valeurs. Garde un grand écart d'une couche à l'autre
+//               (le double, par exemple) : si leurs tailles ou leurs vitesses se mélangent, on ne voit plus qu'une seule couche.
+//   parallaxe : 1 = elle défile avec le niveau ; moins = elle a l'air plus loin, plus = elle a l'air plus près que lui
+//   opacite   : de 0 (invisible) à 1 ;   graine : change le tirage au hasard, pour que les couches ne se ressemblent pas
+const COUCHES_NEIGE = {
+  loin:   { nombre: 1000, rayon: 0.9, vitesse: 20,  parallaxe: 0.2, opacite: 0.55, graine: 8000 },
+  milieu: { nombre: 70,  rayon: 1.6, vitesse: 50,  parallaxe: 0.6, opacite: 0.8,  graine: 9000 },
+  pres:   { nombre: 24,  rayon: 3.5, vitesse: 130, parallaxe: 1.3, opacite: 0.85, graine: 10000 },
+};
 
-let meteoLancee = null; // la météo amenée par une capacité (danse pluie, tempête de sable) : { nom, tempsRestant }, ou null s'il n'y en a pas
+let meteoLancee = null; // la météo amenée par une capacité (danse pluie, tempête de sable, chute de neige) : { nom, tempsRestant }, ou null s'il n'y en a pas
 let forcePluie = 0;     // de 0 (pas une goutte) à 1 (pluie à fond)
 let gouttes = [];       // les gouttes proches : { x, y, vy } (le bas de la goutte, en px dans le niveau)
 let eclaboussures = []; // { x, y, t } : là où une goutte s'est écrasée, et le temps qu'il lui reste
@@ -41,11 +59,14 @@ let gouttesEnAttente = 0; // les morceaux de goutte pas encore nés (on ne fait 
 let forceTempete = 0;   // de 0 (pas un grain) à 1 (tempête de sable à fond)
 let horlogeTempete = 0; // comme horlogePluie : en pause, le sable s'arrête
 let cheminSable = 0;    // le chemin parcouru par le vent depuis le début (px) : il avance plus vite pendant les bourrasques
+let forceNeige = 0;     // de 0 (pas un flocon) à 1 (neige à fond)
+let horlogeNeige = 0;   // comme horlogePluie : en pause, les flocons s'arrêtent
 
 // Quand une capacité amène une météo : le texte au-dessus du Pokémon qui la lance, sa couleur, et le son
 const ANNONCES_METEO = {
   "pluie": { texte: "Il pleut !", couleur: COULEUR_PLUIE, son: sons.pluie },
   "tempete-sable": { texte: "Tempête de sable !", couleur: COULEUR_SABLE, son: sons.tempeteSable },
+  "neige": { texte: "Il neige !", couleur: COULEUR_NEIGE, son: sons.neige },
 };
 
 // Le temps qu'il fait en ce moment : celui d'une capacité de météo s'il y en a une, sinon celui du niveau
@@ -62,6 +83,10 @@ function tempeteDeSable() {
   return meteoActuelle() === "tempete-sable";
 }
 
+function ilNeige() {
+  return meteoActuelle() === "neige";
+}
+
 // La pluie renforce les capacités Eau et atténue les capacités Feu.
 function multiplicateurMeteo(typeAttaque) {
   if (!ilPleut()) return 1;
@@ -72,13 +97,14 @@ function multiplicateurMeteo(typeAttaque) {
 
 // En arrivant dans un niveau (chargerNiveau) : on oublie la pluie du niveau d'avant, et la météo lancée par une capacité s'arrête.
 // S'il pleut ici, la pluie est déjà à fond, et on la fait tomber une seconde en avance
-// pour que l'écran soit déjà plein de gouttes. Pareil pour la tempête de sable : elle souffle déjà à fond.
+// pour que l'écran soit déjà plein de gouttes. La tempête de sable et la neige, elles aussi, sont déjà à fond.
 function preparerMeteo() {
   meteoLancee = null;
   gouttes = [];
   eclaboussures = [];
   gouttesEnAttente = 0;
   forceTempete = tempeteDeSable() ? 1 : 0;
+  forceNeige = ilNeige() ? 1 : 0;
   forcePluie = ilPleut() ? 1 : 0;
   if (forcePluie === 0) return;
   for (let i = 0; i < 60; i++) majMeteo(1 / 60);
@@ -102,6 +128,7 @@ function majMeteo(dt) {
   }
   majPluie(dt);
   majTempete(dt);
+  majNeige(dt);
 }
 
 // La force d'une météo après « dt » secondes de plus : elle monte vers 1 s'il fait ce temps-là, et redescend vers 0 sinon
@@ -157,6 +184,11 @@ function majTempete(dt) {
   // Deux vagues de rythmes différents : les bourrasques ont l'air irrégulières.
   const bourrasque = 1 + 0.35 * Math.sin(horlogeTempete * 0.9) + 0.15 * Math.sin(horlogeTempete * 2.3);
   cheminSable += VENT_SABLE * bourrasque * dt;
+}
+
+function majNeige(dt) {
+  forceNeige = forceSuivante(forceNeige, ilNeige(), dt);
+  if (forceNeige > 0) horlogeNeige += dt;
 }
 
 // ---------- Dessin ----------
@@ -286,6 +318,45 @@ function dessinerNuagesSable(nombre, vitesse, parallaxe, couleur, opacite, grain
     ellipse(0, 0, rayon, rayon);
     ctx.restore();
   }
+}
+
+// Juste après le fond (dans l'écran, pas dans le niveau) : le temps se couvre, et les flocons des deux premières couches
+// tombent derrière le niveau : le sol, les blocs et les sapins les cachent.
+// Le voile gris sert aussi à faire ressortir les flocons : sur les collines blanches, on ne les verrait pas.
+function dessinerNeigeLointaine() {
+  if (forceNeige === 0) return;
+  ctx.fillStyle = `rgba(82, 104, 136, ${0.35 * forceNeige})`;
+  ctx.fillRect(0, 0, W, H);
+  dessinerFlocons(COUCHES_NEIGE.loin);
+  dessinerFlocons(COUCHES_NEIGE.milieu);
+}
+
+// Par-dessus tout le niveau (dans l'écran, pas dans le niveau), mais sous le bandeau : les quelques gros flocons proches
+function dessinerNeige() {
+  if (forceNeige === 0) return;
+  dessinerFlocons(COUCHES_NEIGE.pres);
+}
+
+// Les flocons ronds d'une couche de COUCHES_NEIGE, qui descendent en se balançant.
+// Chaque flocon i a sa place et sa taille, et revient en haut (ou de l'autre côté) quand il sort de l'écran.
+// Dans une couche, les plus gros tombent un peu plus vite.
+// Quand la neige commence, seuls les premiers flocons de la liste tombent, puis de plus en plus.
+function dessinerFlocons({ nombre, rayon, vitesse, parallaxe, opacite, graine }) {
+  const marge = 30; // ils sortent entièrement de l'écran, même en se balançant, avant de revenir
+  ctx.fillStyle = `rgba(255, 255, 255, ${opacite})`;
+  ctx.beginPath(); // tous les flocons d'un coup : c'est plus rapide
+  for (let i = 0; i < Math.round(nombre * forceNeige); i++) {
+    const taille = 0.8 + 0.4 * hasard(i + graine); // de 80 % à 120 % d'un flocon moyen
+    const chute = horlogeNeige * vitesse * taille; // le chemin descendu depuis le début (px)
+    const balancement = 4 * rayon * Math.sin(horlogeNeige * (0.8 + 0.8 * hasard(i + graine + 200)) + i);
+    const x = modulo(
+      hasard(i + graine + 400) * (W + 2 * marge) + chute * VENT_NEIGE - camera.x * parallaxe,
+      W + 2 * marge,
+    ) - marge + balancement;
+    const y = modulo(hasard(i + graine + 600) * (H + 2 * marge) + chute, H + 2 * marge) - marge;
+    ajouterEllipse(x, y, rayon * taille, rayon * taille);
+  }
+  ctx.fill();
 }
 
 // Le reste de a divisé par b, toujours entre 0 et b (même quand a est négatif, contrairement à %)

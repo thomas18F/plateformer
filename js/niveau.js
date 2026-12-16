@@ -53,7 +53,9 @@
 //             et modifie les dégâts : capacités Eau ×1,1, capacités Feu ×0,9. Sans « meteo », il fait beau.
 //   "tempete-sable" : le vent soulève le sable : il cache presque le fond, et des grains et de la poussière passent devant le niveau.
 //             C'est seulement un décor : elle ne blesse personne et ne change pas les dégâts.
-// Une capacité de météo (danse pluie ou tempête de sable, dans CAPACITES) peut aussi changer le temps un moment sur n'importe quel niveau.
+//   "neige" : le temps se couvre, et des flocons tombent doucement au loin et devant le niveau.
+//             C'est aussi seulement un décor.
+// Une capacité de météo (danse pluie, tempête de sable ou chute de neige, dans CAPACITES) peut aussi changer le temps un moment sur n'importe quel niveau.
 //
 // « nom » (facultatif) s'affiche en haut de la carte du monde quand le Pokémon est sur le niveau.
 // Les niveaux sont posés sur la carte dans l'ordre de cette liste : villes et morceaux de chemin
@@ -432,6 +434,7 @@ const NIVEAUX = [
   {
     nom: "La montagne enneigée",
     fond: "neige",
+    meteo: "neige",
     carte: [
       "",
       "",

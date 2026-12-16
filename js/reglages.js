@@ -101,12 +101,12 @@ const POKEDEX = [
 //   Une armure et une baisse de défense, elles, se multiplient : ×1,2 puis ×0,8, la défense est à ×0,96.
 //   Un ennemi ne la lance que si le Pokémon est dans le cercle.
 //   Garde un « delai » plus long que la « duree » : sinon, tant que le Pokémon reste à côté, il est affaibli tout le temps.
-// Pour une météo (danse pluie, tempête de sable : voir changerMeteo dans meteo.js) :
-//   meteo : le temps qu'il fait ensuite, sur tout le niveau : « pluie » ou « tempete-sable » (les mêmes que « meteo » dans niveau.js)…
+// Pour une météo (danse pluie, tempête de sable, chute de neige : voir changerMeteo dans meteo.js) :
+//   meteo : le temps qu'il fait ensuite, sur tout le niveau : « pluie », « tempete-sable » ou « neige » (les mêmes que « meteo » dans niveau.js)…
 //   duree : … pendant ces secondes ; puis le niveau reprend sa propre météo (« meteo » dans niveau.js).
 //   Elle s'arrête aussi quand le Pokémon change de niveau. Relancée avant la fin, elle repart pour toute sa « duree ».
 //   Sous la pluie, les capacités Eau font ×1,1 dégâts et les capacités Feu ×0,9.
-//   La tempête de sable ne change pas les dégâts, mais elle arrête la pluie (une météo lancée remplace toujours l'autre).
+//   La tempête de sable et la neige ne changent pas les dégâts, mais elles arrêtent la pluie (une météo lancée remplace toujours l'autre).
 //   Un ennemi ne la lance que s'il ne fait pas déjà ce temps-là.
 const CAPACITES = [
   {
@@ -287,6 +287,15 @@ const CAPACITES = [
     meteo: "tempete-sable",
     duree: 20,
   },
+  {
+    id: "chute-de-neige", // comme la danse pluie, mais avec de la neige : 20 s sur tout le niveau, puis 10 s avant de pouvoir la relancer
+    nom: "Chute de neige",
+    type: "glace",
+    effet: "meteo",
+    delai: 30,
+    meteo: "neige",
+    duree: 20,
+  },
 ];
 
 // Les statuts qu'une capacité peut infliger (champ « statut » d'une capacité, dans CAPACITES).
@@ -343,7 +352,7 @@ const EQUIPE_JOUEUR = [
     capacites: [
       { action: "capacite1", capacite: "pistolet-a-eau" },
       { action: "capacite2", capacite: "danse-pluie" },
-      { action: "capacite3", capacite: "tempete-sable" },
+      { action: "capacite3", capacite: "chute-de-neige" },
     ],
   },
   {
@@ -373,3 +382,4 @@ const COULEUR_ARMURE = "#9fd3ff";         // le texte « Défense + » et le cad
 const COULEUR_BAISSE_DEFENSE = "#ff9e5e"; // le texte « Défense − » et le cadre en pointillés autour d'un Pokémon affaibli (mimi-queue)
 const COULEUR_PLUIE = "#7fc8ff";          // le texte « Il pleut ! » au-dessus du Pokémon qui lance la danse pluie
 const COULEUR_SABLE = "#ffd98a";          // le texte « Tempête de sable ! » au-dessus du Pokémon qui la lance
+const COULEUR_NEIGE = "#e8f6ff";          // le texte « Il neige ! » au-dessus du Pokémon qui lance la chute de neige
