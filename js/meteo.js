@@ -1,34 +1,52 @@
 // =====================================================
-//  La météo : la pluie sur les niveaux qui ont « meteo: "pluie" » (niveau.js),
-//  et celle qu'amène une capacité de météo (danse pluie, dans CAPACITES)
+//  La météo : la pluie ou la tempête de sable sur les niveaux qui ont « meteo: "pluie" »
+//  ou « meteo: "tempete-sable" » (niveau.js), et celle qu'amène une capacité de météo
+//  (danse pluie ou tempête de sable, dans CAPACITES)
 // =====================================================
 
 // Le temps qu'il fait vient de deux endroits :
 //   - le niveau lui-même (« meteo » dans niveau.js) : sans rien, il fait beau ;
-//   - une capacité de météo (danse pluie) : pendant sa « duree », elle remplace celle du niveau (voir changerMeteo).
+//   - une capacité de météo (danse pluie, tempête de sable) : pendant sa « duree », elle remplace celle du niveau (voir changerMeteo).
 // La pluie n'arrive pas d'un coup : sa force monte peu à peu de 0 à 1 (le ciel s'assombrit, les gouttes se multiplient),
-// et redescend de même quand elle s'arrête.
+// et redescend de même quand elle s'arrête. La tempête de sable a sa propre force : quand l'une remplace l'autre,
+// la première s'en va pendant que la seconde arrive.
 //
 // La pluie est faite de deux couches :
 //   - au loin, derrière le décor : des traits fins et pâles qui défilent lentement (comme les collines).
 //     Ils ne touchent rien : ils sont calculés à partir de l'heure, sans rien retenir (dessinerPluieLointaine).
 //   - tout près, devant le décor et les Pokémon : de vraies gouttes, qui tombent dans le niveau
 //     et éclaboussent quand elles touchent une case solide (sol, bloc, brique…). Elles ne font rien aux Pokémon.
+//
+// La tempête de sable a aussi deux couches, l'une derrière le décor (dessinerTempeteLointaine), l'autre devant tout
+// le niveau (dessinerTempete). Chacune a un voile de sable, des nuages de poussière et des grains emportés par le vent.
+// Rien n'y touche rien : tout est calculé à partir du chemin parcouru par le vent, comme la pluie au loin.
+// Elle ne fait rien aux Pokémon et ne change pas les dégâts : c'est seulement un décor.
 
 const VENT_PLUIE = -90;           // vitesse de côté des gouttes (px/s) : négatif = elles partent vers la gauche
 const VITESSE_PLUIE = 750;        // vitesse de chute moyenne des gouttes proches (px/s)
 const DENSITE_PLUIE = 0.8;        // gouttes proches qui naissent chaque seconde, pour chaque px de largeur (quand la pluie est à fond)
 const DUREE_ECLABOUSSURE = 0.25;  // secondes que dure une éclaboussure
-const DUREE_FONDU_PLUIE = 2;      // secondes que met la pluie pour arriver à fond, ou pour s'arrêter
+const DUREE_FONDU_METEO = 2;      // secondes que met la pluie ou la tempête de sable pour arriver à fond, ou pour s'arrêter
 const MARGE_PLUIE = 300;          // les gouttes naissent aussi un peu en dehors de l'écran (px),
                                   // pour qu'il pleuve déjà là où la caméra va arriver
+const VENT_SABLE = -650;          // vitesse moyenne des grains de sable proches (px/s) : négatif = vers la gauche, comme la pluie
+const GRAINS_SABLE = 170;         // grains proches à l'écran (quand la tempête est à fond)
 
-let meteoLancee = null; // la météo amenée par une capacité (danse pluie) : { nom, tempsRestant }, ou null s'il n'y en a pas
+let meteoLancee = null; // la météo amenée par une capacité (danse pluie, tempête de sable) : { nom, tempsRestant }, ou null s'il n'y en a pas
 let forcePluie = 0;     // de 0 (pas une goutte) à 1 (pluie à fond)
 let gouttes = [];       // les gouttes proches : { x, y, vy } (le bas de la goutte, en px dans le niveau)
 let eclaboussures = []; // { x, y, t } : là où une goutte s'est écrasée, et le temps qu'il lui reste
 let horlogePluie = 0;   // avance seulement quand le jeu avance : en pause, les deux couches s'arrêtent ensemble
 let gouttesEnAttente = 0; // les morceaux de goutte pas encore nés (on ne fait naître que des gouttes entières)
+let forceTempete = 0;   // de 0 (pas un grain) à 1 (tempête de sable à fond)
+let horlogeTempete = 0; // comme horlogePluie : en pause, le sable s'arrête
+let cheminSable = 0;    // le chemin parcouru par le vent depuis le début (px) : il avance plus vite pendant les bourrasques
+
+// Quand une capacité amène une météo : le texte au-dessus du Pokémon qui la lance, sa couleur, et le son
+const ANNONCES_METEO = {
+  "pluie": { texte: "Il pleut !", couleur: COULEUR_PLUIE, son: sons.pluie },
+  "tempete-sable": { texte: "Tempête de sable !", couleur: COULEUR_SABLE, son: sons.tempeteSable },
+};
 
 // Le temps qu'il fait en ce moment : celui d'une capacité de météo s'il y en a une, sinon celui du niveau
 function meteoActuelle() {
@@ -40,6 +58,10 @@ function ilPleut() {
   return meteoActuelle() === "pluie";
 }
 
+function tempeteDeSable() {
+  return meteoActuelle() === "tempete-sable";
+}
+
 // La pluie renforce les capacités Eau et atténue les capacités Feu.
 function multiplicateurMeteo(typeAttaque) {
   if (!ilPleut()) return 1;
@@ -48,14 +70,15 @@ function multiplicateurMeteo(typeAttaque) {
   return 1;
 }
 
-// En arrivant dans un niveau (chargerNiveau) : on oublie la pluie du niveau d'avant, et la danse pluie s'arrête.
+// En arrivant dans un niveau (chargerNiveau) : on oublie la pluie du niveau d'avant, et la météo lancée par une capacité s'arrête.
 // S'il pleut ici, la pluie est déjà à fond, et on la fait tomber une seconde en avance
-// pour que l'écran soit déjà plein de gouttes.
+// pour que l'écran soit déjà plein de gouttes. Pareil pour la tempête de sable : elle souffle déjà à fond.
 function preparerMeteo() {
   meteoLancee = null;
   gouttes = [];
   eclaboussures = [];
   gouttesEnAttente = 0;
+  forceTempete = tempeteDeSable() ? 1 : 0;
   forcePluie = ilPleut() ? 1 : 0;
   if (forcePluie === 0) return;
   for (let i = 0; i < 60; i++) majMeteo(1 / 60);
@@ -63,24 +86,33 @@ function preparerMeteo() {
 
 // Une capacité de météo (« meteo » et « duree » dans CAPACITES) : il fait ce temps-là sur tout le niveau
 // pendant « duree » secondes, puis le niveau reprend le sien. Relancée avant la fin, elle repart pour toute sa durée.
-// Pour l'instant, la seule météo du jeu est la pluie.
+// Une seule météo à la fois : la dernière lancée remplace l'autre.
 function changerMeteo(utilisateur, capacite) {
   meteoLancee = { nom: capacite.meteo, tempsRestant: capacite.duree };
-  ajouterTexte(milieuX(utilisateur), utilisateur.y - 28, "Il pleut !", COULEUR_PLUIE);
-  sons.pluie();
+  const annonce = ANNONCES_METEO[capacite.meteo];
+  ajouterTexte(milieuX(utilisateur), utilisateur.y - 28, annonce.texte, annonce.couleur);
+  annonce.son();
 }
 
 function majMeteo(dt) {
-  // La danse pluie s'use ; à la fin, le niveau reprend sa propre météo
+  // La météo lancée par une capacité s'use ; à la fin, le niveau reprend sa propre météo
   if (meteoLancee) {
     meteoLancee.tempsRestant -= dt;
     if (meteoLancee.tempsRestant <= 0) meteoLancee = null;
   }
+  majPluie(dt);
+  majTempete(dt);
+}
 
-  // La force de la pluie monte vers 1 quand il pleut, et redescend vers 0 sinon
-  const pas = dt / DUREE_FONDU_PLUIE;
-  forcePluie = ilPleut() ? Math.min(1, forcePluie + pas) : Math.max(0, forcePluie - pas);
-  if (forcePluie === 0 && gouttes.length === 0 && eclaboussures.length === 0) return; // il fait beau : rien à faire
+// La force d'une météo après « dt » secondes de plus : elle monte vers 1 s'il fait ce temps-là, et redescend vers 0 sinon
+function forceSuivante(force, active, dt) {
+  const pas = dt / DUREE_FONDU_METEO;
+  return active ? Math.min(1, force + pas) : Math.max(0, force - pas);
+}
+
+function majPluie(dt) {
+  forcePluie = forceSuivante(forcePluie, ilPleut(), dt);
+  if (forcePluie === 0 && gouttes.length === 0 && eclaboussures.length === 0) return; // il ne pleut pas : rien à faire
   horlogePluie += dt;
 
   // De nouvelles gouttes naissent juste au-dessus du haut de l'écran : plus la pluie est forte, plus il y en a
@@ -115,6 +147,16 @@ function majMeteo(dt) {
 
   for (const e of eclaboussures) e.t -= dt;
   eclaboussures = eclaboussures.filter((e) => e.t > 0);
+}
+
+function majTempete(dt) {
+  forceTempete = forceSuivante(forceTempete, tempeteDeSable(), dt);
+  if (forceTempete === 0) return;
+  horlogeTempete += dt;
+  // Le vent souffle par bourrasques : entre la moitié et une fois et demie sa vitesse moyenne.
+  // Deux vagues de rythmes différents : les bourrasques ont l'air irrégulières.
+  const bourrasque = 1 + 0.35 * Math.sin(horlogeTempete * 0.9) + 0.15 * Math.sin(horlogeTempete * 2.3);
+  cheminSable += VENT_SABLE * bourrasque * dt;
 }
 
 // ---------- Dessin ----------
@@ -176,6 +218,74 @@ function dessinerPluie() {
     for (const cote of [-1, 1]) ctx.fillRect(e.x + cote * (3 + age * 50) - 1, e.y - 2 + saut, 2, 2);
   }
   ctx.globalAlpha = 1;
+}
+
+// Juste après le fond (dans l'écran, pas dans le niveau) : le sable cache presque le ciel, le soleil et les dunes au loin
+function dessinerTempeteLointaine() {
+  if (forceTempete === 0) return;
+  const voile = ctx.createLinearGradient(0, 0, 0, H);
+  voile.addColorStop(0, `rgba(196, 140, 72, ${0.8 * forceTempete})`);
+  voile.addColorStop(1, `rgba(226, 178, 104, ${0.6 * forceTempete})`);
+  ctx.fillStyle = voile;
+  ctx.fillRect(0, 0, W, H);
+
+  // Plus lents que ceux de devant, et ils défilent moins vite que le niveau : ils ont l'air plus loin
+  dessinerNuagesSable(7, 0.3, 0.3, "150, 98, 45", 0.4, 4000);
+  dessinerGrainsSable(130, 0.45, 0.3, 9, 1, "rgba(255, 228, 170, 0.45)", 5000);
+}
+
+// Par-dessus tout le niveau (dans l'écran, pas dans le niveau), mais sous le bandeau : un voile léger,
+// des nuages de poussière et des grains rapides. Garde-les assez transparents : on doit toujours bien voir les ennemis et les tirs.
+function dessinerTempete() {
+  if (forceTempete === 0) return;
+  ctx.fillStyle = `rgba(214, 160, 88, ${0.14 * forceTempete})`;
+  ctx.fillRect(0, 0, W, H);
+  dessinerNuagesSable(5, 0.75, 1, "232, 188, 116", 0.32, 6000);
+  dessinerGrainsSable(GRAINS_SABLE, 1, 1, 16, 1.5, "rgba(255, 226, 160, 0.75)", 7000);
+}
+
+// Des grains de sable emportés par le vent : des petits traits presque couchés, qui ondulent un peu en hauteur.
+//   vitesse   : 1 = celle du vent ;   parallaxe : 1 = ils défilent avec le niveau, moins = ils ont l'air plus loin
+//   longueur, epaisseur : celles d'un trait (px), un peu différentes pour chaque grain
+//   graine    : change le tirage au hasard, pour que les deux couches ne se ressemblent pas
+// Comme la pluie au loin : chaque grain i a sa place et sa vitesse, et revient à droite quand il sort par la gauche.
+// Quand la tempête commence, seuls les premiers grains de la liste volent, puis de plus en plus.
+function dessinerGrainsSable(nombre, vitesse, parallaxe, longueur, epaisseur, couleur, graine) {
+  const marge = 40; // ils sortent entièrement de l'écran avant de revenir de l'autre côté
+  ctx.strokeStyle = couleur;
+  ctx.lineWidth = epaisseur;
+  ctx.beginPath();
+  for (let i = 0; i < Math.round(nombre * forceTempete); i++) {
+    const v = vitesse * (0.7 + 0.6 * hasard(i + graine));
+    const x = modulo(hasard(i + graine + 200) * W + cheminSable * v - camera.x * parallaxe, W + 2 * marge) - marge;
+    const y = hasard(i + graine + 400) * H + 10 * Math.sin(horlogeTempete * 3 + i);
+    const lg = longueur * (0.5 + hasard(i + graine + 600));
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + lg, y - lg * 0.12); // la traînée est derrière le grain, à droite et un peu plus haut
+  }
+  ctx.stroke();
+}
+
+// Des nuages de poussière aux bords flous, bien plus larges que hauts. Mêmes réglages que les grains ;
+// « couleur » = « rouge, vert, bleu », « opacite » = celle du milieu du nuage (les bords sont transparents).
+function dessinerNuagesSable(nombre, vitesse, parallaxe, couleur, opacite, graine) {
+  const marge = 340; // la moitié de la largeur du plus grand nuage
+  for (let i = 0; i < nombre; i++) {
+    const v = vitesse * (0.8 + 0.4 * hasard(i + graine));
+    const rayon = 200 + 140 * hasard(i + graine + 100);
+    // Répartis à intervalles réguliers au départ : il y en a toujours quelques-uns à l'écran
+    const x = modulo((i / nombre) * (W + 2 * marge) + cheminSable * v - camera.x * parallaxe, W + 2 * marge) - marge;
+    const y = H * (0.1 + 0.85 * hasard(i + graine + 300)) + 14 * Math.sin(horlogeTempete * 0.8 + i * 2);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(1, 0.35); // un rond aplati
+    const flou = ctx.createRadialGradient(0, 0, 0, 0, 0, rayon);
+    flou.addColorStop(0, `rgba(${couleur}, ${opacite * forceTempete})`);
+    flou.addColorStop(1, `rgba(${couleur}, 0)`);
+    ctx.fillStyle = flou;
+    ellipse(0, 0, rayon, rayon);
+    ctx.restore();
+  }
 }
 
 // Le reste de a divisé par b, toujours entre 0 et b (même quand a est négatif, contrairement à %)

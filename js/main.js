@@ -13,7 +13,7 @@ function majNiveau(dt, obeitAuxTouches) {
     majCamera(dt);
   }
   majEffets(dt);
-  majMeteo(dt); // s'il pleut sur ce niveau (meteo.js)
+  majMeteo(dt); // la pluie ou la tempête de sable, s'il y en a sur ce niveau (meteo.js)
 }
 
 // ---------- Mise à jour générale ----------
@@ -71,6 +71,7 @@ function dessiner() {
 
   dessinerFond();
   dessinerPluieLointaine(); // s'il pleut : le ciel s'assombrit et des gouttes tombent au loin, derrière le décor
+  dessinerTempeteLointaine(); // pareil pour la tempête de sable : elle cache le ciel et les dunes au loin
 
   ctx.save();
   ctx.translate(-Math.round(camera.x), 0); // tout le monde bouge avec la caméra
@@ -87,6 +88,7 @@ function dessiner() {
   dessinerEffets();
   dessinerPluie(); // les gouttes proches, devant tout le niveau
   ctx.restore();
+  dessinerTempete(); // le sable proche, devant tout le niveau aussi, mais sous le bandeau
 
   if (etat !== "titre") dessinerHUD();
   dessinerEcran();

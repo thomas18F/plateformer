@@ -47,7 +47,9 @@
 // « meteo » (facultatif) change le temps qu'il fait (voir meteo.js) :
 //   "pluie" : le fond devient gris et sombre, et il pleut. Les gouttes éclaboussent sur le sol et les blocs,
 //             et modifie les dégâts : capacités Eau ×1,1, capacités Feu ×0,9. Sans « meteo », il fait beau.
-// Une capacité de météo (danse pluie, dans CAPACITES) peut aussi faire pleuvoir un moment sur n'importe quel niveau.
+//   "tempete-sable" : le vent soulève le sable : il cache presque le fond, et des grains et de la poussière passent devant le niveau.
+//             C'est seulement un décor : elle ne blesse personne et ne change pas les dégâts.
+// Une capacité de météo (danse pluie ou tempête de sable, dans CAPACITES) peut aussi changer le temps un moment sur n'importe quel niveau.
 //
 // « nom » (facultatif) s'affiche en haut de la carte du monde quand le Pokémon est sur le niveau.
 // Les niveaux sont posés sur la carte dans l'ordre de cette liste : villes et morceaux de chemin
@@ -375,6 +377,7 @@ const NIVEAUX = [
   {
     nom: "Le désert",
     fond: "desert",
+    meteo: "tempete-sable",
     carte: [
       "",
       "",

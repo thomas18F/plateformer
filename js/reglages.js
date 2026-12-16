@@ -101,11 +101,12 @@ const POKEDEX = [
 //   Une armure et une baisse de défense, elles, se multiplient : ×1,2 puis ×0,8, la défense est à ×0,96.
 //   Un ennemi ne la lance que si le Pokémon est dans le cercle.
 //   Garde un « delai » plus long que la « duree » : sinon, tant que le Pokémon reste à côté, il est affaibli tout le temps.
-// Pour une météo (danse pluie : voir changerMeteo dans meteo.js) :
-//   meteo : le temps qu'il fait ensuite, sur tout le niveau : « pluie » (pour l'instant, la seule météo du jeu)…
+// Pour une météo (danse pluie, tempête de sable : voir changerMeteo dans meteo.js) :
+//   meteo : le temps qu'il fait ensuite, sur tout le niveau : « pluie » ou « tempete-sable » (les mêmes que « meteo » dans niveau.js)…
 //   duree : … pendant ces secondes ; puis le niveau reprend sa propre météo (« meteo » dans niveau.js).
 //   Elle s'arrête aussi quand le Pokémon change de niveau. Relancée avant la fin, elle repart pour toute sa « duree ».
 //   Sous la pluie, les capacités Eau font ×1,1 dégâts et les capacités Feu ×0,9.
+//   La tempête de sable ne change pas les dégâts, mais elle arrête la pluie (une météo lancée remplace toujours l'autre).
 //   Un ennemi ne la lance que s'il ne fait pas déjà ce temps-là.
 const CAPACITES = [
   {
@@ -277,6 +278,15 @@ const CAPACITES = [
     meteo: "pluie",
     duree: 20,
   },
+  {
+    id: "tempete-sable", // comme la danse pluie, mais avec du sable : 20 s sur tout le niveau, puis 10 s avant de pouvoir la relancer
+    nom: "Tempête de sable",
+    type: "roche",
+    effet: "meteo",
+    delai: 30,
+    meteo: "tempete-sable",
+    duree: 20,
+  },
 ];
 
 // Les statuts qu'une capacité peut infliger (champ « statut » d'une capacité, dans CAPACITES).
@@ -329,6 +339,14 @@ const TOUCHES_JOUEUR = { gauche: "arrowleft", droite: "arrowright", saut: "arrow
 //   capacites : ses capacités (des id de CAPACITES), chacune attribuée à une touche (une action de TOUCHES_JOUEUR)
 const EQUIPE_JOUEUR = [
   {
+    pokemon: "tiplouf",
+    capacites: [
+      { action: "capacite1", capacite: "pistolet-a-eau" },
+      { action: "capacite2", capacite: "danse-pluie" },
+      { action: "capacite3", capacite: "tempete-sable" },
+    ],
+  },
+  {
     pokemon: "onix",
     capacites: [
       { action: "capacite1", capacite: "boule-roc" },
@@ -344,14 +362,6 @@ const EQUIPE_JOUEUR = [
       { action: "capacite3", capacite: "charge" },
     ],
   },
-  {
-    pokemon: "tiplouf",
-    capacites: [
-      { action: "capacite1", capacite: "pistolet-a-eau" },
-      { action: "capacite2", capacite: "danse-pluie" },
-      { action: "capacite3", capacite: "damocles" },
-    ],
-  },
 ];
 
 // Couleur du texte « -5 » qui s'affiche au-dessus d'un personnage qui perd des PV
@@ -362,3 +372,4 @@ const COULEUR_RALENTISSEMENT = "#ffffff"; // le texte « Ralenti ! » et les fil
 const COULEUR_ARMURE = "#9fd3ff";         // le texte « Défense + » et le cadre autour d'un Pokémon protégé (armure)
 const COULEUR_BAISSE_DEFENSE = "#ff9e5e"; // le texte « Défense − » et le cadre en pointillés autour d'un Pokémon affaibli (mimi-queue)
 const COULEUR_PLUIE = "#7fc8ff";          // le texte « Il pleut ! » au-dessus du Pokémon qui lance la danse pluie
+const COULEUR_SABLE = "#ffd98a";          // le texte « Tempête de sable ! » au-dessus du Pokémon qui la lance

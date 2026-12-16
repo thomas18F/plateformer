@@ -79,9 +79,9 @@ function dessinerCapacites() {
 //  - prête : cadre et texte blancs ;
 //  - pendant son délai : grisée, et la case se remplit par le bas à mesure que le délai passe ;
 //  - en cours (l'écrasement est actif, le Pokémon fonce avec cette charge, il a une armure,
-//    ou la météo de cette capacité est là grâce à une danse pluie) : cadre doré.
+//    ou la météo de cette capacité est là parce qu'un Pokémon l'a lancée) : cadre doré.
 //    Armure et protection donnent la même armure : si le Pokémon a les deux capacités, leurs deux cases sont dorées.
-//    Pareil pour la météo : la case est dorée même si c'est un ennemi qui a lancé la danse pluie.
+//    Pareil pour la météo : la case est dorée même si c'est un ennemi qui l'a lancée.
 function dessinerCaseCapacite(capacite, touche, milieu, y) {
   const taille = TAILLE_CASE_CAPACITE;
   const x = milieu - taille / 2;
