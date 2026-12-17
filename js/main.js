@@ -21,7 +21,12 @@ function mettreAJour(dt) {
   temps += dt;
   switch (etat) {
     case "titre":
-      if (appuye.entree || appuye.saut) nouvellePartie();
+      // S'il y a une sauvegarde, Entrée la continue, et N recommence tout (sauvegarde.js)
+      if (appuye.nouvellePartie) nouvellePartie();
+      else if (appuye.entree || appuye.saut) {
+        if (sauvegarde) continuerPartie();
+        else nouvellePartie();
+      }
       break;
     case "carte":
       majCarte();

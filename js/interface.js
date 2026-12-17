@@ -153,7 +153,11 @@ function dessinerEcran() {
       `Ton équipe : ${equipe.map((p) => p.espece.nom).join(", ")}. Quand l'un est K.O., le suivant prend sa place.`,
       `Tape les blocs dorés par en dessous et va jusqu'au bout des ${NIVEAUX.length} niveaux !`,
     ].filter(Boolean), 240);
-    invite("Appuie sur Entrée pour jouer");
+    if (sauvegarde) {
+      const niveau = (sauvegarde.pointDeSauvegarde?.niveau ?? 0) + 1; // celui où il va reprendre
+      invite(`Entrée pour continuer (niveau ${niveau}, pièces : ${sauvegarde.nbPieces})`);
+      lignes([`${TOUCHES_JOUEUR.nouvellePartie.toUpperCase()} : nouvelle partie`], 490);
+    } else invite("Appuie sur Entrée pour jouer");
   } else if (etat === "pause") {
     titre("Pause", "#fff");
     lignes(["P ou Entrée pour reprendre"], 250);

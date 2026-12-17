@@ -117,9 +117,6 @@ function nouvellePartie() {
   rangActif = 0;
   numeroNiveau = 0;
   niveauMaxAtteint = 0;
-  // TEMPORAIRE, à supprimer : toutes les villes sont débloquées dès le début, pour tester le voyage par la carte.
-  // On s'arrête au dernier niveau de NIVEAUX : les villes qui n'ont pas encore de niveau restent fermées.
-  niveauMaxAtteint = NIVEAUX.length - 1;
   niveauxVisites = {};
   pointDeSauvegarde = null;
   nbPieces = 0;
@@ -146,6 +143,7 @@ function allerAuNiveau(n, entree = "gauche") {
   numeroNiveau = n;
   niveauMaxAtteint = Math.max(niveauMaxAtteint, numeroNiveau);
   chargerNiveau(entree);
+  sauvegarder(); // dans le navigateur (sauvegarde.js)
 }
 
 // Le Pokémon passe devant un centre Pokémon (joueur.js) : ce centre devient le point de sauvegarde,
@@ -154,6 +152,7 @@ function allerAuNiveau(n, entree = "gauche") {
 function sauvegarderAuCentre(centre) {
   pointDeSauvegarde = { niveau: numeroNiveau, colonne: centre.colonne, ligne: centre.ligne };
   niveauxVisites = {};
+  sauvegarder(); // dans le navigateur (sauvegarde.js)
 }
 
 // Toute l'équipe est K.O. : elle repart en pleine forme devant le dernier centre Pokémon où elle est passée,

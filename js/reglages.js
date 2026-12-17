@@ -349,7 +349,7 @@ const MULTIPLICATEURS_METEO = {
 };
 
 // Contrôles du joueur
-const TOUCHES_JOUEUR = { gauche: "arrowleft", droite: "arrowright", saut: "arrowup", capacite1: "x", capacite2: "c", capacite3: "v", carte: "m", entree: "enter", pause: "p" };
+const TOUCHES_JOUEUR = { gauche: "arrowleft", droite: "arrowright", saut: "arrowup", capacite1: "x", capacite2: "c", capacite3: "v", carte: "m", entree: "enter", pause: "p", nouvellePartie: "n" };
 
 // L'équipe du joueur : ses Pokémon, dans l'ordre où ils entrent en jeu.
 // Le premier commence. Quand le Pokémon en jeu est K.O., le suivant prend sa place (voir finDeVie dans joueur.js) ;
