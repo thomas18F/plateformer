@@ -484,4 +484,75 @@ const NIVEAUX = [
       { colonne: 158, ligne: 14, type: "sapin" },
     ],
   },
+
+  // ---------- Niveau 12 : au fond de la grotte, avec deux galeries l'une au-dessus de l'autre, un gouffre, un tunnel à stalactites et une montée ----------
+  {
+    nom: "La grotte profonde",
+    fond: "grotte",
+    carte: [
+      "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+      "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+      "         RRR       RR           RR             RR        RR              RRRR    RRRRRRRRRRRRRRRRRRRRRRR     RR                    RRR        RRRRRRRRRRRR",
+      "         RRR       RR           RR             RR        RR              RRRR    RRRRRRRRRRRRRRRRRRRRRRR     RR         ooooo      RRR        RRRRRRRRRRRR",
+      "         RRR       RR                          RR        RR              RRRR    RRRRRRRRRRRRRRRRRRRRRRR     RR                    RRR        RRRRRRRRRRRR",
+      "          RR       RR                oo?oo               RR              RR      RRRRRRRRRRRRRRRRRRRRRRR     RR                    RRR        RRRRRRRRRRRR",
+      "          RR                                             RR              RR      RRRRRRRRRRRRRRRRRRRRRRR                           RRR        RRRRRRRRRRRR",
+      "                                                         RR              RR      RRRRRRRRRRRRRRRRRRRRRRR              RRRRRRRRR    RRR         RRRRRRRRRR",
+      "                                                                    ooo           RRRRRRRRRRRRRRRRRRRRR               RRRRRRRRR                RRRRRRRRRR",
+      "                              RRRRRRRRRRRRRRRRRRRRR                               RRRRRRRRRRRRRRRRRRRRR          RRRRRRRRRRRRRRRR",
+      "                              RRRRRRRRRRRRRRRRRRRRR                                   RR        RR               RRRRRRRRRRRRRR",
+      "       ooo  ?                                                       RRR               RR  oooo  RR               RRRRRRRRRRRRRR       oooo        ?R?",
+      "                        RRR                                                                                 RRRRRRRRRRRRRRRRRRR  RRR",
+      "                        RRR                 ooo              RRR                                            RRRRRRRRRRRRRRRRRRR",
+      "   P                    RRR                                                                ^^        ^^     RRRRRRRRRRRRRRRRRRRooo",
+      "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR                  RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR    RRRRRRRRRRRRRRRRRRRRRR",
+      "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR                  RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR    RRRRRRRRRRRRRRRRRRRRRR",
+    ],
+    ennemis: [
+      { colonne: 15, ligne: 14, nom: "aspicot", capacite: "dard-venin" },
+      { colonne: 21, ligne: 14, nom: "arcko", capacite: "balle-graine" },
+      { colonne: 37, ligne: 8, nom: "aspicot", capacite: "secretion" },         // dans la galerie du haut : il ralentit…
+      { colonne: 45, ligne: 8, nom: "tiplouf", capacite: "pistolet-a-eau" },    // … et celui-ci en profite
+      { colonne: 42, ligne: 14, nom: "onix", capacite: "charge" },              // dans la galerie du bas
+      { colonne: 66, ligne: 6, nom: "fantominus", capacite: "bombe-beurk" },    // au-dessus du gouffre, entre les deux stalactites : ses bombes tombent sur ceux qui traversent
+      { colonne: 79, ligne: 14, nom: "salameche", capacite: "flammeche" },      // il garde l'autre bord du gouffre
+      { colonne: 89, ligne: 14, nom: "simularbre", capacite: "jet-pierre" },    // dans le tunnel : ses pierres tombent du plafond
+      { colonne: 99, ligne: 14, nom: "aspicot", capacite: "balle-ombre" },
+      { colonne: 106, ligne: 14, nom: "aspicot", capacite: "mimi-queue" },      // au pied de la montée
+      { colonne: 115, ligne: 8, nom: "arcko", capacite: "balle-graine" },       // sur la deuxième marche
+      { colonne: 123, ligne: 6, nom: "onix", capacite: "boule-roc" },           // il garde le sommet
+      { colonne: 144, ligne: 14, nom: "onix", capacite: "charge" },             // de l'autre côté du trou
+      { colonne: 147, ligne: 14, nom: "simularbre", capacite: "protection" },   // il protège l'onix et la salamèche, à 3 cases de lui
+      { colonne: 150, ligne: 14, nom: "salameche", capacite: "flammeche" },
+    ],
+  },
+
+  // ---------- Niveau 13 : une petite pause, sans danger, avec un centre Pokémon pour se soigner ----------
+  {
+    nom: "Le centre Pokémon",
+    fond: "plaine",
+    carte: [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "   P",
+      "########################################",
+      "########################################",
+    ],
+    ennemis: [],
+    centresPokemon: [
+      { colonne: 20, ligne: 14 },
+    ],
+  },
 ];
