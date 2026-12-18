@@ -44,6 +44,7 @@ function poserJoueur(x, y) {
     baisseDefense: null, // sa défense baissée (voir affaiblir dans statuts.js) : pareil
     types: [...joueur.espece.types], // une copie, comme pour les ennemis : on peut la changer sans toucher au POKEDEX
     delaiPics: 0,   // tant que c'est > 0, les pics ne blessent pas
+    delaiEau: 0,    // pareil pour l'eau, s'il est de type feu
     invincible: 0,  // tant que c'est > 0, rien ne le blesse (voir envoyerPokemon)
     mort: false, timerMort: 0,
   });
@@ -136,6 +137,8 @@ function majJoueur(dt, obeitAuxTouches = true) {
     blesserJoueur(partDesPV(j, PART_PV_PICS));
     if (j.mort) return;
   }
+  majEau(j, dt); // l'eau blesse un Pokémon de type feu (types.js)
+  if (j.mort) return;
   majRalentissement(j, dt);
   majDefense(j, dt); // son armure et sa baisse de défense s'usent
   majStatut(j, dt); // la brûlure ou le poison font perdre des PV de temps en temps
@@ -217,10 +220,12 @@ function noterPointSur(j) {
 
 // Un Pokémon de cette espèce peut-il apparaître sur ce point ?
 // Les Pokémon n'ont pas tous la même taille : là où Salamèche tenait, Onix (2 × 2 cases) peut toucher le plafond ou un mur.
-// Il ne doit pas non plus toucher de pics, ni arriver dans les colonnes qui font changer de niveau.
+// Il ne doit pas non plus toucher de pics, ni d'eau s'il est de type feu, ni arriver dans les colonnes qui font changer de niveau.
+// (Un point au fond de l'eau reste sûr pour les autres : il a été noté par un Pokémon qui y marchait.)
 function pointConvient(point, espece) {
   const zone = hitboxSurCase(point.x, point.y, espece);
-  return tuilesTouchees(zone).length === 0 && !touchePics(zone) && !dansLArrivee(zone) && !dansLeRetour(zone);
+  return tuilesTouchees(zone).length === 0 && !touchePics(zone) && !(craintLEau(espece) && toucheEau(zone))
+    && !dansLArrivee(zone) && !dansLeRetour(zone);
 }
 
 // Le point sûr le plus récent où ce Pokémon peut apparaître.

@@ -9,7 +9,7 @@ function hasard(n) {
 }
 
 // ---------- Fond ----------
-// Chaque niveau choisit son fond avec « fond » dans niveau.js : "plaine" (par défaut), "foret", "grotte", "desert" ou "neige".
+// Chaque niveau choisit son fond avec « fond » dans niveau.js : "plaine" (par défaut), "foret", "grotte", "desert", "neige" ou "plage".
 function dessinerFond() {
   const fond = NIVEAUX[numeroNiveau].fond || "plaine";
   if (fond === "grotte") {
@@ -22,6 +22,10 @@ function dessinerFond() {
   }
   if (fond === "neige") {
     dessinerFondNeige();
+    return;
+  }
+  if (fond === "plage") {
+    dessinerFondPlage();
     return;
   }
 
@@ -170,6 +174,126 @@ function dessinerRangeeSapins(decalage, base, couleur, espace, taille) {
   }
 }
 
+// À la plage : un ciel d'été, la mer jusqu'à l'horizon avec des îles au loin,
+// puis des palmiers et le sable de la plage, de plus en plus proches.
+// Le sable de la plage commence assez haut (à 420 px) : au-dessus de la mer du niveau, dont la surface est souvent
+// à la ligne 13 (416 px), on voit encore une bande de plage au loin, et les palmiers n'ont pas l'air de sortir de l'eau.
+function dessinerFondPlage() {
+  const horizon = 350;
+  const ciel = ctx.createLinearGradient(0, 0, 0, horizon);
+  ciel.addColorStop(0, "#3f9ee8");
+  ciel.addColorStop(1, "#d2f0ff");
+  ctx.fillStyle = ciel;
+  ctx.fillRect(0, 0, W, horizon);
+
+  dessinerNuages(camera.x * 0.05);
+  dessinerIles(camera.x * 0.06, horizon, "#8ab8a6", 520);
+  dessinerMer(camera.x * 0.1, horizon);
+  dessinerRangeePalmiers(camera.x * 0.3, 418, "#78a58c", 240, 0.7);
+  dessinerCollines(camera.x * 0.35, 420, 30, "#f2dca6", 260); // le sable de la plage
+}
+
+// Des îles au loin, posées sur l'horizon : des bosses vertes, avec de la mer entre elles.
+// La mer, dessinée juste après, part de l'horizon : elle cache leur pied.
+function dessinerIles(decalage, horizon, couleur, espace) {
+  ctx.fillStyle = couleur;
+  const debut = Math.floor(decalage / espace) - 1;
+  for (let i = debut; i <= debut + Math.ceil(W / espace) + 2; i++) {
+    if (hasard(i + 1500) < 0.35) continue; // pas d'île ici : la mer va jusqu'à l'horizon
+    const x = i * espace - decalage + (hasard(i + 1600) - 0.5) * espace * 0.5;
+    const demi = 50 + 90 * hasard(i + 1700); // la moitié de sa largeur
+    const h = 18 + 28 * hasard(i + 1800);
+    ctx.beginPath();
+    ctx.ellipse(x, horizon, demi, h, 0, Math.PI, 0);
+    ctx.fill();
+  }
+}
+
+// La mer, de l'horizon jusqu'en bas de l'écran : plus claire en approchant de la plage,
+// avec des reflets qui scintillent, plus longs et plus espacés quand ils sont proches.
+// Les rangées de reflets proches défilent plus vite que celles de l'horizon (parallaxe).
+function dessinerMer(decalage, horizon) {
+  const mer = ctx.createLinearGradient(0, horizon, 0, H);
+  mer.addColorStop(0, "#2b7fc2");
+  mer.addColorStop(1, "#63cbe6");
+  ctx.fillStyle = mer;
+  ctx.fillRect(0, horizon, W, H - horizon);
+
+  for (let rang = 0; rang < 4; rang++) {
+    const y = horizon + 6 + rang * 9 + rang * rang * 2;
+    const espace = 60 + rang * 20;
+    const longueur = 8 + rang * 4;
+    const d = decalage * (1 + rang * 0.5);
+    const debut = Math.floor(d / espace) - 1;
+    for (let i = debut; i <= debut + Math.ceil(W / espace) + 1; i++) {
+      const graine = i * 7 + rang * 101;
+      const eclat = Math.max(0, Math.sin(temps * 1.5 + hasard(graine) * 6.3)); // chaque reflet s'allume et s'éteint à son rythme
+      if (eclat === 0) continue;
+      ctx.fillStyle = `rgba(255, 255, 255, ${0.5 * eclat})`;
+      ctx.fillRect(i * espace - d + hasard(graine + 1) * espace * 0.6, y, longueur, 2);
+    }
+  }
+}
+
+// Une rangée de palmiers tout plats (une seule couleur), posés sur la ligne « base ».
+// Pas de sol dessous, comme pour les cactus : la bande de sable suivante cache leur pied.
+function dessinerRangeePalmiers(decalage, base, couleur, espace, taille) {
+  ctx.fillStyle = couleur;
+  const debut = Math.floor(decalage / espace) - 1;
+  for (let i = debut; i <= debut + Math.ceil(W / espace) + 2; i++) {
+    const x = i * espace - decalage + (hasard(i + 1900) - 0.5) * espace * 0.6;
+    const t = taille * (0.75 + 0.5 * hasard(i + 2000));
+    const sens = hasard(i + 2100) < 0.5 ? -1 : 1;
+    const points = pointsTroncPalmier(x, base, t, sens);
+    remplirTronc(points);
+    const sommet = points[points.length - 1];
+    for (const [longueur, tombe] of PALMES) {
+      remplirPalme(sommet.x, sommet.y, -1, longueur * t, tombe * t);
+      remplirPalme(sommet.x, sommet.y, 1, longueur * t, tombe * t);
+    }
+  }
+}
+
+// Les palmes d'un palmier, de chaque côté : [longueur, de combien leur bout retombe sous le sommet du tronc], pour t = 1.
+// D'abord les plus longues, qui retombent le plus : les suivantes passent devant.
+const PALMES = [[54, 36], [50, 14], [38, -6]];
+
+// Le tronc d'un palmier : une courbe qui monte presque droit, puis penche d'un côté, de plus en plus fine vers le haut.
+// x = pied du tronc, base = le sol, t = 1 pour environ 100 px de haut, sens = 1 s'il penche vers la droite, -1 vers la gauche.
+// Renvoie des points le long du tronc, du pied au sommet : { x, y, l } (le milieu du tronc à cette hauteur, et sa largeur).
+// Le dernier est le sommet, d'où partent les palmes.
+function pointsTroncPalmier(x, base, t, sens) {
+  const hx = x + sens * 22 * t, hy = base - 100 * t; // le sommet
+  const cx = x - sens * 4 * t, cy = base - 55 * t;   // tire la courbe : c'est lui qui la fait pencher seulement en haut
+  const points = [];
+  for (let i = 0; i <= 8; i++) {
+    const s = i / 8;
+    const a = (1 - s) * (1 - s), b = 2 * (1 - s) * s, c = s * s;
+    points.push({ x: a * x + b * cx + c * hx, y: a * base + b * cy + c * hy, l: 10 * t * (1 - 0.4 * s) });
+  }
+  return points;
+}
+
+// Remplit le tronc, avec la couleur en cours : on monte par son bord gauche et on redescend par le droit
+function remplirTronc(points) {
+  ctx.beginPath();
+  for (const p of points) ctx.lineTo(p.x - p.l / 2, p.y);
+  for (const p of [...points].reverse()) ctx.lineTo(p.x + p.l / 2, p.y);
+  ctx.closePath();
+  ctx.fill();
+}
+
+// Une palme qui part du sommet (sx, sy) vers la gauche (sens = -1) ou la droite (sens = 1) :
+// elle monte en arc, puis retombe jusqu'à son bout. Remplie avec la couleur en cours.
+function remplirPalme(sx, sy, sens, longueur, tombe) {
+  ctx.beginPath();
+  ctx.moveTo(sx, sy);
+  ctx.quadraticCurveTo(sx + sens * longueur * 0.5, sy - longueur * 0.4, sx + sens * longueur, sy + tombe); // le bord du dessus
+  ctx.quadraticCurveTo(sx + sens * longueur * 0.45, sy - longueur * 0.12, sx, sy + 5);                    // le bord du dessous
+  ctx.closePath();
+  ctx.fill();
+}
+
 // Une rangée de pointes de roche qui défile.
 // « bord » = hauteur où s'arrête la roche pleine.
 // sens = 1 : la roche est en haut et les pointes pendent (stalactites) ;
@@ -250,6 +374,7 @@ function dessinerDecorations() {
     if (d.type === "arbre") dessinerArbre(d.x, d.y, d.graine);
     else if (d.type === "cactus") dessinerCactus(d.x, d.y, d.graine);
     else if (d.type === "sapin") dessinerSapin(d.x, d.y, d.graine);
+    else if (d.type === "palmier") dessinerPalmier(d.x, d.y, d.graine);
   }
 }
 
@@ -356,6 +481,37 @@ function dessinerSapin(x, y, graine) {
     ctx.fillStyle = "#f4f9ff";
     calotteDeNeige(x, haut, demi * 0.62 * t, (pointe - bas) * 0.62 * t);
   }
+}
+
+// x = pied du tronc, y = le sol
+function dessinerPalmier(x, y, graine) {
+  const t = 1 + hasard(graine) * 0.2;              // entre 100 et 120 px de haut
+  const sens = hasard(graine + 10) < 0.5 ? -1 : 1; // le côté où il penche
+  const points = pointsTroncPalmier(x, y, t, sens);
+  const sommet = points[points.length - 1];
+
+  // Le tronc, avec des anneaux plus sombres
+  ctx.fillStyle = "#a07a4a";
+  remplirTronc(points);
+  ctx.fillStyle = "#7d5a34";
+  for (const p of points.slice(1, -1)) ctx.fillRect(p.x - p.l / 2, p.y - 1, p.l, 2.5);
+
+  // Les palmes : les plus longues, derrière, sont les plus sombres.
+  // Chacune est un peu plus longue ou plus courte que prévu : les palmiers ne se ressemblent pas tous.
+  const verts = ["#2f7a2f", "#3f9a38", "#58b847"];
+  PALMES.forEach(([longueur, tombe], k) => {
+    ctx.fillStyle = verts[k];
+    for (const cote of [-1, 1]) {
+      const l = longueur * t * (0.9 + 0.2 * hasard(graine + k * 3 + cote));
+      remplirPalme(sommet.x, sommet.y, cote, l, tombe * t);
+    }
+  });
+
+  // Trois noix de coco, juste sous les palmes
+  ctx.fillStyle = "#6d4a26";
+  ellipse(sommet.x - 5, sommet.y + 7, 4.5, 4.5);
+  ellipse(sommet.x + 5, sommet.y + 7, 4.5, 4.5);
+  ellipse(sommet.x, sommet.y + 11, 4.5, 4.5);
 }
 
 // ---------- Centres Pokémon : dessinés derrière les personnages, ils ne bloquent personne ----------
@@ -524,6 +680,14 @@ function dessinerTuile(t, x, y, c, r) {
       }
       break;
     }
+    case "~": {
+      // L'eau, derrière les Pokémon (voir « L'eau » plus bas) : de plus en plus foncée vers le fond
+      const profondeur = profondeurEau(c, r);
+      ctx.fillStyle = COULEURS_EAU[Math.min(profondeur, COULEURS_EAU.length - 1)];
+      cheminEau(x, y, profondeur === 0);
+      ctx.fill();
+      break;
+    }
     case "X":
       ctx.fillStyle = "#8b919c";
       ctx.fillRect(x, y, TILE, TILE);
@@ -582,5 +746,75 @@ function dessinerTuile(t, x, y, c, r) {
         ctx.stroke();
       }
       break;
+  }
+}
+
+// ---------- L'eau (~) ----------
+// Elle se dessine en deux fois, pour que les Pokémon qui sont dedans aient l'air d'y être plongés :
+//   - derrière eux, avec le décor (dessinerTuile) : l'eau elle-même, de plus en plus foncée vers le fond ;
+//   - devant eux, après les Pokémon (dessinerEau) : un voile bleu transparent, l'écume et les reflets de la surface.
+// La case du haut (celle qui n'a pas d'eau au-dessus d'elle) est la surface : l'eau n'y commence
+// qu'un peu plus bas, et son bord ondule.
+const COULEURS_EAU = ["#58c4e4", "#3aa9d8", "#2790c6"]; // la surface, puis une case plus bas, puis tout le fond
+
+// Le nombre de cases d'eau au-dessus de la case (c, r) : 0 pour la surface
+function profondeurEau(c, r) {
+  let profondeur = 0;
+  while (estEau(tuileA(c, r - profondeur - 1))) profondeur++;
+  return profondeur;
+}
+
+// À la surface, de combien de pixels l'eau commence sous le haut de la case, à l'abscisse px du niveau :
+// en moyenne CREUX_SURFACE_EAU (collisions.js), c'est là que l'eau commence à toucher les Pokémon.
+// Deux vagues de rythmes différents qui s'ajoutent : la surface a l'air moins régulière.
+// Elle ne dépend que de px : d'une case à l'autre, les vagues se suivent sans marche.
+function creuxVague(px) {
+  return CREUX_SURFACE_EAU + 2 * Math.sin(temps * 2 + px * 0.045) + Math.sin(temps * 3.3 - px * 0.11);
+}
+
+// Prépare le contour de l'eau d'une case (x, y : son coin en haut à gauche) :
+// un carré, sauf à la surface, où le haut suit les vagues
+function cheminEau(x, y, surface) {
+  ctx.beginPath();
+  if (surface) {
+    for (let i = 0; i <= TILE; i += 4) ctx.lineTo(x + i, y + creuxVague(x + i));
+  } else {
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + TILE, y);
+  }
+  ctx.lineTo(x + TILE, y + TILE);
+  ctx.lineTo(x, y + TILE);
+  ctx.closePath();
+}
+
+// Devant les Pokémon (main.js) : le voile bleu sur ce qui est sous l'eau, l'écume et les reflets de la surface
+function dessinerEau() {
+  const c1 = Math.floor(camera.x / TILE);
+  const c2 = c1 + Math.ceil(W / TILE) + 1;
+  for (let r = 0; r < grille.length; r++) {
+    for (let c = c1; c <= c2; c++) {
+      if (!estEau(grille[r][c])) continue;
+      const x = c * TILE;
+      const y = r * TILE;
+      const surface = !estEau(tuileA(c, r - 1));
+      ctx.fillStyle = "rgba(60, 170, 230, 0.35)";
+      cheminEau(x, y, surface);
+      ctx.fill();
+      if (!surface) continue;
+
+      // L'écume : un trait blanc qui suit les vagues
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.8)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i <= TILE; i += 4) ctx.lineTo(x + i, y + creuxVague(x + i));
+      ctx.stroke();
+
+      // Un reflet juste sous la surface, qui s'allume et s'éteint
+      const h = hasard(c * 7 + r * 13);
+      const eclat = Math.max(0, Math.sin(temps * 2.5 + h * 20));
+      if (eclat === 0) continue;
+      ctx.fillStyle = `rgba(255, 255, 255, ${0.6 * eclat})`;
+      ctx.fillRect(x + 4 + h * 16, y + 12 + h * 6, 8, 2);
+    }
   }
 }

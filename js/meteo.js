@@ -154,18 +154,20 @@ function majPluie(dt) {
     });
   }
 
-  // Elles tombent ; celles qui touchent une case solide éclaboussent sur le dessus de la case
+  // Elles tombent ; celles qui touchent une case solide ou de l'eau éclaboussent sur le dessus de la case
   for (const g of gouttes) {
     g.x += VENT_PLUIE * dt;
     g.y += g.vy * dt;
     const r = Math.floor(g.y / TILE);
     const ligne = grille[r]; // rien au-dessus du niveau, ni à côté : pas de murs invisibles pour la pluie
-    if (ligne && estSolide(ligne[Math.floor(g.x / TILE)])) {
+    const tuile = ligne && ligne[Math.floor(g.x / TILE)];
+    if (estSolide(tuile) || estEau(tuile)) {
       g.finie = true;
-      // Elle éclabousse si elle arrive par le dessus de la case ;
+      // Elle éclabousse si elle arrive par le dessus de la case (sur l'eau : à la surface, dans le creux des vagues) ;
       // si elle tape le côté d'un mur (poussée par le vent), elle disparaît sans bruit.
       const avant = g.y - g.vy * dt;
-      if (avant < r * TILE) eclaboussures.push({ x: g.x, y: r * TILE, t: DUREE_ECLABOUSSURE });
+      const impact = estEau(tuile) ? r * TILE + creuxVague(g.x) : r * TILE;
+      if (avant < r * TILE) eclaboussures.push({ x: g.x, y: impact, t: DUREE_ECLABOUSSURE });
     }
   }
   // On oublie celles qui se sont écrasées, qui sont tombées dans un trou ou que la caméra a laissées loin derrière

@@ -87,6 +87,7 @@ function dessiner() {
   for (const p of pieces) dessinerPiece(p.x + p.l / 2, p.y + p.h / 2, temps * 4 + p.x * 0.05);
   for (const e of ennemis) dessinerEnnemi(e);
   dessinerJoueur();
+  dessinerEau(); // le voile de l'eau et sa surface, devant les Pokémon qui sont dedans (dessin-decor.js)
   dessinerStatuts(); // les bulles de brûlure ou de poison, par-dessus les Pokémon
   dessinerRalentissements(); // les fils de sécrétion, par-dessus les Pokémon aussi
   dessinerDefenses(); // les cadres de l'armure et de la baisse de défense, autour des Pokémon

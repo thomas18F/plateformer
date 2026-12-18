@@ -13,6 +13,9 @@ const CHUTE_MAX = 900;
 const PART_PV_PICS = 0.125;   // part de ses PV de départ (POKEDEX) qu'un Pokémon perd en touchant des pics, arrondie au-dessus
                               // (Onix 4 PV par piqûre, Salamèche 3, Tiplouf 3)
 const DELAI_PICS = 1;         // secondes pendant lesquelles les pics ne blessent plus, après une piqûre
+const PART_PV_EAU = PART_PV_PICS; // part de ses PV de départ qu'un Pokémon de type feu perd dans l'eau, arrondie au-dessus
+                                  // (comme les pics : Salamèche 3), dès qu'il la touche…
+const DELAI_EAU = 1;          // … puis toutes les DELAI_EAU secondes, tant qu'il y reste
 const PART_PV_TROU = 0.25;    // part de ses PV de départ (POKEDEX) qu'un Pokémon perd en tombant dans un trou, arrondie au-dessus :
                               // 4 chutes mettent K.O. un Pokémon en pleine forme (Onix 8 PV par chute, Salamèche 5, Tiplouf 6)
 const PIECES_BLOC = 3;        // pièces gagnées en frappant un bloc doré

@@ -20,6 +20,7 @@ function creerEnnemi(x, y, nom, capaciteId) {
     ralentissement: null, // sécrétion (voir ralentir dans statuts.js)
     armure: null,  // sa défense augmentée (voir proteger dans statuts.js)
     baisseDefense: null, // sa défense baissée (voir affaiblir dans statuts.js)
+    delaiEau: 0,   // tant que c'est > 0, l'eau ne le blesse pas, s'il est de type feu (voir majEau dans types.js)
     actif: false, mort: false, ejecte: false, timer: 0, anim: Math.random() * 10,
   };
 }
@@ -42,6 +43,7 @@ function majEnnemis(dt) {
     }
 
     majStatut(e, dt); // la brûlure ou le poison font perdre des PV de temps en temps
+    majEau(e, dt);    // l'eau blesse un ennemi de type feu, comme le Pokémon (types.js)
     if (e.mort) continue;
     majRalentissement(e, dt);
     majDefense(e, dt); // son armure et sa baisse de défense s'usent

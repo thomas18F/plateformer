@@ -9,6 +9,11 @@
 //   R  roche de grotte (sol, murs, plafond : comme # mais sans herbe)
 //   S  sable du désert (sol et dunes : comme # mais sans herbe)
 //   N  neige (sol, marches et plateformes : comme # mais sans herbe)
+//   ~  eau : pas solide, on la traverse et on marche sur ce qu'il y a au fond (mets du sol dessous).
+//      Elle blesse les Pokémon de type feu, le joueur comme les ennemis, autant que les pics (PART_PV_EAU dans reglages.js),
+//      et tant qu'ils y restent. Les ennemis font demi-tour au bord de l'eau, comme au bord d'un trou :
+//      un ennemi n'y va que si tu le poses dedans, ou s'il y tombe (pendant une charge, par exemple).
+//      Une case n'a qu'un seul caractère : une pièce (o) ou le départ (P) dans l'eau y feraient un trou.
 // Une carte fait 17 lignes de haut : le sol commence à la ligne 15.
 // Le niveau est gagné quand le Pokémon atteint les dernières colonnes de la carte
 // (CASES_ARRIVEE dans reglages.js) : la largeur de la carte, c'est celle de sa plus longue ligne.
@@ -47,6 +52,7 @@
 //   "grotte" : pas de ciel, de la roche brune avec des stalactites et des stalagmites.
 //   "desert" : un ciel chaud et un grand soleil, des plateaux rocheux au loin, des dunes et des cactus.
 //   "neige"  : un ciel d'hiver pâle, des montagnes aux sommets blancs, des collines enneigées et des sapins.
+//   "plage"  : un ciel d'été, la mer jusqu'à l'horizon avec des îles au loin, des palmiers et le sable de la plage.
 //
 // « meteo » (facultatif) change le temps qu'il fait (voir meteo.js) :
 //   "pluie" : le fond devient gris et sombre, et il pleut. Les gouttes éclaboussent sur le sol et les blocs,
@@ -66,6 +72,8 @@
 //             Mets-le sur une case juste au-dessus du sol (ligne 14 pour le sol de base).
 //   "cactus" : un cactus à bras, de 2,5 à 3 cases de haut et environ 1,5 case de large, posé et centré comme l'arbre.
 //   "sapin" : un sapin couvert de neige, de 3 à 4 cases de haut et environ 2 cases de large, posé et centré comme l'arbre.
+//   "palmier" : un palmier penché, avec des noix de coco, de 3 à 4 cases de haut et environ 4 cases de large (ses palmes).
+//               Son pied est posé et centré comme l'arbre ; il penche d'un côté ou de l'autre, au hasard.
 //
 // La liste « centresPokemon » (facultative) marche pareil : chaque centre est un bâtiment
 // de 5 cases de large et 3,5 de haut (TAILLE_CENTRE_POKEMON dans reglages.js), posé en bas de sa case et centré dessus.
@@ -553,6 +561,66 @@ const NIVEAUX = [
     ennemis: [],
     centresPokemon: [
       { colonne: 20, ligne: 14 },
+    ],
+  },
+
+  // ---------- Niveau 14: la plage, avec des flaques, la mer à traverser (en sautant sur les briques ou en marchant au fond) et des Tiplouf ----------
+  {
+    nom: "La plage",
+    fond: "plage",
+    carte: [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "                                                          oooo     ooo          oooo                      ooo",
+      "                                ooo                                                       ooo                                       ?",
+      "       ooo  ?                          B?B                BBBB            B?B   BBBB                     B?B?B              oooo             ?B?B?",
+      "                    ooooo                                          XXX                                                               SS",
+      "                                SSS            SSSSSSS~~~~~~~~~~~~~XXX~~~~~~~~~~~~~~~~~~SSSSSSSSS                                   SSSS",
+      "   P                           SSSSS          SSSSSSSS~~~~~~~~~~~~~XXX~~~~~~~~~~~~~~~~~~SSSSSSSSSS                  ^^             SSSSSS",
+      "SSSSSSSSSSSSSSSSSS~~~~~~~~~SSSSSSSSSSSSSSSSSSSSSSSSSSS~~~~~~~~~~~~~XXX~~~~~~~~~~~~~~~~~~SSSSSSSSSSSSSSSS~~~~~~~~~SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+      "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+    ],
+    ennemis: [
+      { colonne: 14, ligne: 14, nom: "aspicot", capacite: "dard-venin" },
+      { colonne: 22, ligne: 15, nom: "tiplouf", capacite: "pistolet-a-eau" },   // dans la première flaque
+      { colonne: 33, ligne: 12, nom: "salameche", capacite: "flammeche" },      // en haut de la petite dune
+      { colonne: 42, ligne: 14, nom: "simularbre", capacite: "dard-venin" },    // un faux arbre caché parmi les palmiers
+      { colonne: 50, ligne: 12, nom: "arcko", capacite: "balle-graine" },       // sur la rive, avant la mer
+      { colonne: 60, ligne: 10, nom: "aspicot", capacite: "dard-venin" },       // sur les premières briques au-dessus de la mer
+      { colonne: 64, ligne: 15, nom: "tiplouf", capacite: "pistolet-a-eau" },   // au fond de la mer, avant le rocher
+      { colonne: 78, ligne: 15, nom: "tiplouf", capacite: "pistolet-a-eau" },   // au fond de la mer, après le rocher
+      { colonne: 81, ligne: 10, nom: "aspicot", capacite: "secretion" },        // sur les dernières briques : il ralentit ceux qui passent
+      { colonne: 92, ligne: 12, nom: "onix", capacite: "charge" },              // il garde l'autre rive
+      { colonne: 101, ligne: 14, nom: "salameche", capacite: "flammeche" },
+      { colonne: 108, ligne: 15, nom: "tiplouf", capacite: "pistolet-a-eau" },  // dans la deuxième flaque, sous les briques
+      { colonne: 114, ligne: 14, nom: "aspicot", capacite: "anti-air" },        // avant les pics : il vise ceux qui sautent
+      { colonne: 122, ligne: 14, nom: "arcko", capacite: "balle-graine" },
+      { colonne: 128, ligne: 14, nom: "aspicot", capacite: "mimi-queue" },      // il baisse la défense du Pokémon…
+      { colonne: 133, ligne: 11, nom: "salameche", capacite: "flammeche" },     // … et celui-ci en profite, en haut de la dernière dune
+      { colonne: 139, ligne: 14, nom: "onix", capacite: "charge" },
+      { colonne: 142, ligne: 14, nom: "simularbre", capacite: "protection" },   // il protège l'onix et le tiplouf, à 3 cases de lui
+      { colonne: 145, ligne: 14, nom: "tiplouf", capacite: "pistolet-a-eau" },
+    ],
+    decorations: [
+      { colonne: 7, ligne: 14, type: "palmier" },
+      { colonne: 15, ligne: 14, type: "palmier" },
+      { colonne: 29, ligne: 14, type: "palmier" },
+      { colonne: 37, ligne: 14, type: "palmier" },
+      { colonne: 44, ligne: 14, type: "palmier" },
+      { colonne: 51, ligne: 12, type: "palmier" },
+      { colonne: 94, ligne: 12, type: "palmier" },
+      { colonne: 100, ligne: 14, type: "palmier" },
+      { colonne: 119, ligne: 14, type: "palmier" },
+      { colonne: 126, ligne: 14, type: "palmier" },
+      { colonne: 149, ligne: 14, type: "palmier" },
+      { colonne: 153, ligne: 14, type: "palmier" },
     ],
   },
 ];

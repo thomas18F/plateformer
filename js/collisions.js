@@ -16,6 +16,30 @@ function estSolide(t) {
   return t === "#" || t === "R" || t === "S" || t === "N" || t === "X" || t === "B" || t === "?" || t === "U";
 }
 
+// L'eau n'est pas solide : on la traverse, et on marche sur ce qu'il y a au fond.
+// Elle blesse les Pokémon de type feu (voir craintLEau dans types.js). Son dessin : dessinerEau dans dessin-decor.js.
+function estEau(t) {
+  return t === "~";
+}
+
+// À la surface (une case d'eau sans eau au-dessus), l'eau ne commence que CREUX_SURFACE_EAU px sous le haut de la case :
+// c'est là que les vagues ondulent (creuxVague dans dessin-decor.js).
+const CREUX_SURFACE_EAU = 5;
+
+// L'entité touche-t-elle de l'eau ? Effleurer le haut d'une case de surface, au-dessus des vagues, ne compte pas.
+function toucheEau(ent) {
+  const c1 = Math.floor(ent.x / TILE), c2 = Math.floor((ent.x + ent.l - 0.01) / TILE);
+  const r1 = Math.floor(ent.y / TILE), r2 = Math.floor((ent.y + ent.h - 0.01) / TILE);
+  for (let r = r1; r <= r2; r++) {
+    for (let c = c1; c <= c2; c++) {
+      if (!estEau(tuileA(c, r))) continue;
+      const creux = estEau(tuileA(c, r - 1)) ? 0 : CREUX_SURFACE_EAU;
+      if (chevauche(ent, { x: c * TILE, y: r * TILE + creux, l: TILE, h: TILE - creux })) return true;
+    }
+  }
+  return false;
+}
+
 // Liste des cases solides qui touchent l'entité
 function tuilesTouchees(ent) {
   const c1 = Math.floor(ent.x / TILE);
