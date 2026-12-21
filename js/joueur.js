@@ -111,6 +111,7 @@ function majJoueur(dt, obeitAuxTouches = true) {
     const capacite = CAPACITES.find((c) => c.id === attribution.capacite);
     if (capacite) activerCapacite(j, capacite, "joueur"); // un projectile, une charge ou un écrasement
   }
+  majObjets(j, pressees); // les baies du sac (objets.js)
 
   // Gravité : plus forte si on relâche le saut, pour faire des petits sauts
   appliquerGravite(j, dt, j.vy < 0 && !tenues.saut ? 2.5 : 1);

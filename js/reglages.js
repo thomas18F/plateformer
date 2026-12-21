@@ -352,7 +352,14 @@ const MULTIPLICATEURS_METEO = {
 };
 
 // Contrôles du joueur
-const TOUCHES_JOUEUR = { gauche: "arrowleft", droite: "arrowright", saut: "arrowup", capacite1: "x", capacite2: "c", capacite3: "v", carte: "m", entree: "enter", pause: "p", nouvellePartie: "n" };
+// Une même touche peut servir à deux actions qui ne se font jamais sur le même écran :
+// N lance une nouvelle partie sur l'écran titre, et utilise la baie prine pendant le jeu.
+const TOUCHES_JOUEUR = {
+  gauche: "arrowleft", droite: "arrowright", saut: "arrowup",
+  capacite1: "x", capacite2: "c", capacite3: "v",
+  objet1: "b", objet2: "n",
+  carte: "m", entree: "enter", pause: "p", nouvellePartie: "n",
+};
 
 // L'équipe du joueur : ses Pokémon, dans l'ordre où ils entrent en jeu.
 // Le premier commence. Quand le Pokémon en jeu est K.O., le suivant prend sa place (voir finDeVie dans joueur.js) ;
@@ -384,6 +391,17 @@ const EQUIPE_JOUEUR = [
       { action: "capacite3", capacite: "charge" },
     ],
   },
+];
+
+// Les objets du sac, chacun avec sa touche (une action de TOUCHES_JOUEUR). Le code est dans objets.js.
+// Le sac est commun à toute l'équipe : l'objet sert au Pokémon en jeu.
+// Un objet qui n'aurait aucun effet (PV déjà au maximum, pas de statut) n'est pas utilisé : il reste dans le sac.
+//   quantite     : combien il y en a dans le sac au début de la partie (pour l'instant, recharger la page le remplit de nouveau)
+//   soin         : PV rendus, sans dépasser les PV de départ de sa fiche du POKEDEX
+//   soigneStatut : guérit le statut (brûlure, poison… : voir STATUTS)
+const OBJETS = [
+  { id: "baie-oran", nom: "Baie Oran", action: "objet1", quantite: 5, soin: 10 },                // comme dans les jeux : rend 10 PV
+  { id: "baie-prine", nom: "Baie Prine", action: "objet2", quantite: 5, soigneStatut: true },    // comme dans les jeux : guérit les statuts
 ];
 
 // Couleur du texte « -5 » qui s'affiche au-dessus d'un personnage qui perd des PV

@@ -117,6 +117,7 @@ function boucle(maintenant) {
 
 // ---------- C'est parti ! ----------
 equipe = creerEquipe(); // derrière l'écran titre : le niveau 1, avec le premier Pokémon de l'équipe
+sac = creerSac();       // le bandeau montre déjà les objets (pour l'instant, le sac n'est pas sauvegardé)
 chargerNiveau();        // (qui écrit aussi ses capacités dans le petit texte sous le jeu)
 requestAnimationFrame((t) => {
   dernier = t;

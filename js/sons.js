@@ -41,6 +41,7 @@ const sons = {
   neige: () => [1568, 1319, 1047].forEach((f, i) => setTimeout(() => son(f, f * 0.98, 0.4, "sine", 0.07), i * 150)), // trois notes douces qui descendent, comme des flocons
   mort: () => son(520, 60, 0.9, "sawtooth", 0.06),
   envoi: () => [440, 660, 880].forEach((f, i) => setTimeout(() => son(f, f * 1.2, 0.12), i * 70)), // un Pokémon entre en jeu
+  baie: () => [784, 1047].forEach((f, i) => setTimeout(() => son(f, f * 1.05, 0.1, "triangle", 0.12), i * 80)), // deux petites notes qui montent
   soin: () => [660, 880, 1100, 1320].forEach((f, i) => setTimeout(() => son(f, f, 0.18, "triangle", 0.12), i * 90)),
   victoire: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => son(f, f, 0.25), i * 130)),
 };

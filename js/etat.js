@@ -15,6 +15,7 @@ let temps = 0;        // horloge générale pour les animations
 
 let equipe = [];      // les Pokémon du joueur (creerEquipe dans joueur.js), dans l'ordre d'EQUIPE_JOUEUR
 let rangActif = 0;    // la place dans equipe du Pokémon en jeu : c'est lui, « joueur »
+let sac = {};         // les objets du joueur (creerSac dans objets.js) : id d'un objet d'OBJETS → combien il en reste
 let pointsSurs = [];  // les cases sûres du niveau où le Pokémon s'est tenu, la plus récente à la fin : { x, y } (coin en haut à gauche, en px).
                       // Après un K.O., le suivant apparaît sur l'une d'elles (voir noterPointSur dans joueur.js).
 
@@ -111,9 +112,10 @@ function arriveeParLaDroite() {
 }
 
 // Une nouvelle partie commence directement dans le niveau 1, sans pièces, avec toute l'équipe en pleine forme,
-// et tous les niveaux repartent à neuf
+// le sac plein, et tous les niveaux repartent à neuf
 function nouvellePartie() {
   equipe = creerEquipe();
+  sac = creerSac();
   rangActif = 0;
   numeroNiveau = 0;
   niveauMaxAtteint = 0;

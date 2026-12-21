@@ -13,6 +13,7 @@ function dessinerHUD() {
   texteContour(`NIVEAU  ${numeroNiveau + 1}`, W - 20, 26);
   dessinerEquipe();
   dessinerCapacites();
+  dessinerObjets();
 }
 
 // L'équipe, sous les PV : le nom de chaque Pokémon avec une petite barre de PV en dessous.
@@ -50,10 +51,15 @@ function touchesDesCapacites() {
   return capacitesDuJoueur().map(({ capacite, touche }) => `${touche.toUpperCase()} : ${capacite.nom}`);
 }
 
-// Le petit texte d'aide sous le jeu (index.html) : « X : Pistolet à eau · C : Sécrétion · … ».
+// « B : Baie Oran », « N : Baie Prine » : chaque objet d'OBJETS avec sa touche
+function touchesDesObjets() {
+  return OBJETS.map((objet) => `${TOUCHES_JOUEUR[objet.action].toUpperCase()} : ${objet.nom}`);
+}
+
+// Le petit texte d'aide sous le jeu (index.html) : « X : Pistolet à eau · C : Sécrétion · … · B : Baie Oran · … ».
 // Il est réécrit chaque fois qu'un Pokémon est posé dans un niveau (poserJoueur dans joueur.js) : ce sont les capacités de celui qui est en jeu.
 function ecrireAideCapacites() {
-  document.getElementById("aide-capacites").textContent = touchesDesCapacites().join(" · ");
+  document.getElementById("aide-capacites").textContent = [...touchesDesCapacites(), ...touchesDesObjets()].join(" · ");
 }
 
 // Pour l'écran titre : comment se servir de l'écrasement, seulement si le Pokémon l'a parmi ses capacités (sinon null)
@@ -64,14 +70,36 @@ function astuceEcrasement() {
   return `Active ${capacite.nom} avec ${touche.toUpperCase()}, puis saute sur un aspicot dans les ${capacite.duree} secondes`;
 }
 
-// Les capacités du Pokémon, en haut au milieu du bandeau : une case par capacité, avec sa touche et son nom.
-const TAILLE_CASE_CAPACITE = 34;    // px
-const ECART_CASES_CAPACITES = 100;  // px d'un centre de case au suivant : laisse la place aux noms
+// En haut au milieu du bandeau : une case par capacité du Pokémon, avec sa touche et son nom,
+// puis juste à droite une case par objet du sac (OBJETS), avec sa touche, son nom et combien il en reste.
+const TAILLE_CASE_CAPACITE = 28;    // px
+const ECART_CASES_CAPACITES = 90;   // px d'un centre de case au suivant : laisse la place aux noms
+const DECALAGE_CASES_CAPACITES = -50; // px : les cases des capacités sont centrées un peu à gauche du milieu de l'écran
+const ECART_CAPACITES_OBJETS = 20;  // px en plus entre la dernière capacité et le premier objet : on voit que ce sont deux groupes
+const HAUT_CASES = 9;               // px : le haut des cases dans le bandeau
+
+// Le centre horizontal de la case n° i du bandeau, quand le Pokémon a nbCapacites capacités :
+// d'abord les capacités (i de 0 à nbCapacites - 1), puis les objets (i = nbCapacites pour le premier).
+function milieuCase(i, nbCapacites) {
+  const premiere = W / 2 + DECALAGE_CASES_CAPACITES - ((nbCapacites - 1) / 2) * ECART_CASES_CAPACITES;
+  return premiere + i * ECART_CASES_CAPACITES + (i >= nbCapacites ? ECART_CAPACITES_OBJETS : 0);
+}
+
 function dessinerCapacites() {
   const liste = capacitesDuJoueur();
-  liste.forEach(({ capacite, touche }, i) => {
-    const milieu = W / 2 + (i - (liste.length - 1) / 2) * ECART_CASES_CAPACITES; // les cases sont centrées sur l'écran
-    dessinerCaseCapacite(capacite, touche, milieu, 9);
+  liste.forEach(({ capacite, touche }, i) => dessinerCaseCapacite(capacite, touche, milieuCase(i, liste.length), HAUT_CASES));
+}
+
+// Une case d'objet : blanche tant qu'il en reste, grisée quand le sac n'en a plus.
+// Son fond est vert, pour la distinguer des capacités.
+function dessinerObjets() {
+  const nbCapacites = capacitesDuJoueur().length;
+  OBJETS.forEach((objet, i) => {
+    const reste = sac[objet.id];
+    const couleur = reste > 0 ? "#fff" : "#b4bac8";
+    dessinerCase(milieuCase(nbCapacites + i, nbCapacites), HAUT_CASES, TOUCHES_JOUEUR[objet.action], `${objet.nom} ×${reste}`, {
+      fond: "rgba(40, 85, 60, 0.85)", couleurTexte: couleur, couleurCadre: couleur,
+    });
   });
 }
 
@@ -83,8 +111,6 @@ function dessinerCapacites() {
 //    Armure et protection donnent la même armure : si le Pokémon a les deux capacités, leurs deux cases sont dorées.
 //    Pareil pour la météo : la case est dorée même si c'est un ennemi qui l'a lancée.
 function dessinerCaseCapacite(capacite, touche, milieu, y) {
-  const taille = TAILLE_CASE_CAPACITE;
-  const x = milieu - taille / 2;
   const prete = capacitePrete(joueur, capacite);
   const enCours = (capacite.effet === "ecrasement" && joueur.dureeEcrasement > 0)
     || (capacite.effet === "armure" && Boolean(joueur.armure))
@@ -92,11 +118,22 @@ function dessinerCaseCapacite(capacite, touche, milieu, y) {
     || joueur.charge?.capacite === capacite;
   const reste = capacite.delai > 0 ? (joueur.attentes[capacite.id] || 0) / capacite.delai : 0; // part du délai qui reste : de 1 à 0
   const couleurTexte = prete ? "#fff" : "#b4bac8";
+  dessinerCase(milieu, y, touche, capacite.nom, {
+    fond: "rgba(45, 60, 95, 0.85)", couleurTexte, couleurCadre: enCours ? "#ffe27a" : couleurTexte, reste,
+  });
+}
+
+// Une case du bandeau (capacité ou objet), de centre horizontal « milieu » et de haut « y » :
+// la touche au milieu de la case, le nom en dessous.
+//   reste : la part de la case assombrie depuis le haut, de 0 à 1 (ce qui reste du délai d'une capacité)
+function dessinerCase(milieu, y, touche, nom, { fond, couleurTexte, couleurCadre, reste = 0 }) {
+  const taille = TAILLE_CASE_CAPACITE;
+  const x = milieu - taille / 2;
 
   // Le fond
   ctx.beginPath();
   ctx.roundRect(x, y, taille, taille, 6);
-  ctx.fillStyle = "rgba(45, 60, 95, 0.85)";
+  ctx.fillStyle = fond;
   ctx.fill();
 
   // Pendant le délai : la partie pas encore rechargée est assombrie (le haut de la case)
@@ -110,16 +147,16 @@ function dessinerCaseCapacite(capacite, touche, milieu, y) {
 
   // Le cadre
   ctx.lineWidth = 2;
-  ctx.strokeStyle = enCours ? "#ffe27a" : couleurTexte;
+  ctx.strokeStyle = couleurCadre;
   ctx.stroke();
 
-  // La touche au milieu de la case, le nom de la capacité en dessous
+  // La touche au milieu de la case, le nom en dessous
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.font = "bold 18px system-ui, sans-serif";
+  ctx.font = "bold 15px system-ui, sans-serif";
   texteContour(touche.toUpperCase(), milieu, y + taille / 2, couleurTexte);
-  ctx.font = "bold 12px system-ui, sans-serif";
-  texteContour(capacite.nom, milieu, y + taille + 10, couleurTexte, 3);
+  ctx.font = "bold 11px system-ui, sans-serif";
+  texteContour(nom, milieu, y + taille + 9, couleurTexte, 3);
 }
 
 function dessinerEcran() {
@@ -149,6 +186,7 @@ function dessinerEcran() {
     lignes([
       "← → : se déplacer       Espace ou ↑ : sauter (reste appuyé pour sauter plus haut)",
       [...touchesDesCapacites(), "M : voir la carte"].join("     "),
+      touchesDesObjets().join("     "),
       astuceEcrasement(), // rien si le Pokémon n'a pas l'écrasement
       `Ton équipe : ${equipe.map((p) => p.espece.nom).join(", ")}. Quand l'un est K.O., le suivant prend sa place.`,
       `Tape les blocs dorés par en dessous et va jusqu'au bout des ${NIVEAUX.length} niveaux !`,
