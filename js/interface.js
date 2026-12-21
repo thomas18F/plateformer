@@ -168,7 +168,7 @@ function dessinerEcran() {
       `Pièces : ${nbPieces}`,
       `Temps : ${Math.floor(chrono)} s`,
     ], 240);
-    invite("Entrée pour rejouer");
+    invite(pointDeSauvegarde ? "Entrée pour retourner au centre Pokémon" : "Entrée pour rejouer");
   } else if (etat === "gameover" && pointDeSauvegarde) {
     titre("K.O. !", "#ff7d7d");
     invite("Entrée pour retourner au centre Pokémon");

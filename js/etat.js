@@ -155,9 +155,9 @@ function sauvegarderAuCentre(centre) {
   sauvegarder(); // dans le navigateur (sauvegarde.js)
 }
 
-// Toute l'équipe est K.O. : elle repart en pleine forme devant le dernier centre Pokémon où elle est passée,
-// en commençant par le premier Pokémon de l'équipe.
-// Comme à chaque passage devant un centre, tous les niveaux repartent à neuf, y compris celui où elle est tombée.
+// Toute l'équipe est K.O., ou elle a fini le dernier niveau : elle repart en pleine forme
+// devant le dernier centre Pokémon où elle est passée, en commençant par le premier Pokémon de l'équipe.
+// Comme à chaque passage devant un centre, tous les niveaux repartent à neuf, y compris celui où elle était.
 // Le joueur garde ses pièces.
 function reprendreAuCentre() {
   equipe.forEach(remettreEnForme);

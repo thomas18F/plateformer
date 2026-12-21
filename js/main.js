@@ -45,14 +45,10 @@ function mettreAJour(dt) {
     case "pause":
       if (appuye.pause || appuye.entree) etat = "jeu";
       break;
-    case "victoire":
-      majEffets(dt);
-      majMeteo(dt);
-      if (appuye.entree) nouvellePartie(); // on n'arrive ici qu'après le dernier niveau
-      break;
+    case "victoire": // on n'arrive ici qu'après le dernier niveau
     case "gameover":
       majEffets(dt);
-      majMeteo(dt); // il continue de pleuvoir derrière l'écran K.O.
+      majMeteo(dt); // il continue de pleuvoir derrière l'écran de fin ou de K.O.
       // Retour au dernier centre Pokémon ; s'il n'est passé devant aucun, tout recommence au niveau 1
       if (appuye.entree) {
         if (pointDeSauvegarde) reprendreAuCentre();
