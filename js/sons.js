@@ -44,4 +44,6 @@ const sons = {
   baie: () => [784, 1047].forEach((f, i) => setTimeout(() => son(f, f * 1.05, 0.1, "triangle", 0.12), i * 80)), // deux petites notes qui montent
   soin: () => [660, 880, 1100, 1320].forEach((f, i) => setTimeout(() => son(f, f, 0.18, "triangle", 0.12), i * 90)),
   victoire: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => son(f, f, 0.25), i * 130)),
+  choix: () => son(660, 880, 0.08, "triangle", 0.1), // un Pokémon choisi sur l'écran des Pokémon
+  echange: () => [880, 660].forEach((f, i) => setTimeout(() => son(f, f * 1.1, 0.1, "triangle", 0.1), i * 80)), // deux Pokémon échangés
 };

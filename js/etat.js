@@ -2,7 +2,7 @@
 //  L'état du jeu : niveau en cours, pièces, chargement du niveau, caméra
 // =====================================================
 
-let etat = "titre";   // titre | carte | jeu | transition | pause | victoire | gameover
+let etat = "titre";   // titre | carte | equipe | jeu | transition | pause | victoire | gameover
 let numeroNiveau = 0; // le niveau où est le Pokémon : sa position dans NIVEAUX (0 = niveau 1)
 let niveauMaxAtteint = 0; // le niveau le plus loin où il est allé : ceux d'après sont fermés sur la carte
 let niveauxVisites = {}; // numéro d'un niveau déjà quitté → { grille, pieces, ennemis } tels qu'on les a laissés
@@ -13,7 +13,9 @@ let nbPieces = 0;
 let chrono = 0;       // temps passé dans le niveau
 let temps = 0;        // horloge générale pour les animations
 
-let equipe = [];      // les Pokémon du joueur (creerEquipe dans joueur.js), dans l'ordre d'EQUIPE_JOUEUR
+let pokemons = [];    // tous les Pokémon du joueur (creerPokemons dans joueur.js), dans l'ordre de POKEMON_JOUABLES
+let equipe = [];      // ceux de son équipe (creerEquipe), dans l'ordre où ils entrent en jeu ; les autres sont en réserve.
+                      // Ce sont les mêmes objets que dans pokemons. On la change sur l'écran des Pokémon (ecran-equipe.js).
 let rangActif = 0;    // la place dans equipe du Pokémon en jeu : c'est lui, « joueur »
 let sac = {};         // les objets du joueur (creerSac dans objets.js) : id d'un objet d'OBJETS → combien il en reste
 let pointsSurs = [];  // les cases sûres du niveau où le Pokémon s'est tenu, la plus récente à la fin : { x, y } (coin en haut à gauche, en px).
@@ -111,9 +113,10 @@ function arriveeParLaDroite() {
   return { x: c * TILE, y: depart.y }; // pas de sol dans cette colonne : à la même hauteur que P
 }
 
-// Une nouvelle partie commence directement dans le niveau 1, sans pièces, avec toute l'équipe en pleine forme,
-// le sac plein, et tous les niveaux repartent à neuf
+// Une nouvelle partie commence directement dans le niveau 1, sans pièces, avec tous les Pokémon en pleine forme,
+// l'équipe de départ (EQUIPE_DE_DEPART), le sac plein, et tous les niveaux repartent à neuf
 function nouvellePartie() {
+  pokemons = creerPokemons();
   equipe = creerEquipe();
   sac = creerSac();
   rangActif = 0;
@@ -160,9 +163,9 @@ function sauvegarderAuCentre(centre) {
 // Toute l'équipe est K.O., ou elle a fini le dernier niveau : elle repart en pleine forme
 // devant le dernier centre Pokémon où elle est passée, en commençant par le premier Pokémon de l'équipe.
 // Comme à chaque passage devant un centre, tous les niveaux repartent à neuf, y compris celui où elle était.
-// Le joueur garde ses pièces.
+// Le joueur garde ses pièces, et son équipe telle qu'il l'a composée ; la réserve est soignée aussi.
 function reprendreAuCentre() {
-  equipe.forEach(remettreEnForme);
+  pokemons.forEach(remettreEnForme);
   rangActif = 0;
   numeroNiveau = pointDeSauvegarde.niveau;
   niveauxVisites = {};

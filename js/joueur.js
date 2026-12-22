@@ -7,20 +7,35 @@ function especeDuJoueur() {
   return joueur.espece;
 }
 
-// L'équipe d'une nouvelle partie : un Pokémon par ligne d'EQUIPE_JOUEUR (reglages.js), tous en pleine forme.
-// Chacun garde d'un niveau à l'autre ses PV, son statut et son ralentissement ;
+// Les Pokémon d'une nouvelle partie : un par ligne de POKEMON_JOUABLES (reglages.js), tous en pleine forme.
+// Chacun garde d'un niveau à l'autre ses PV, son statut et son ralentissement, qu'il soit dans l'équipe ou en réserve ;
 // le reste (position, vitesse, charge…) repart à zéro chaque fois qu'il est posé dans un niveau (poserJoueur).
-function creerEquipe() {
-  return EQUIPE_JOUEUR.map(({ pokemon, capacites }) => {
+function creerPokemons() {
+  return POKEMON_JOUABLES.map(({ pokemon, capacites }) => {
     const espece = POKEDEX.find((p) => p.id === pokemon);
     return {
       espece,    // sa fiche du POKEDEX : taille, PV, types, dessin
-      capacites, // ses capacités et leurs touches (EQUIPE_JOUEUR)
+      capacites, // ses capacités et leurs touches (POKEMON_JOUABLES)
       pv: espece.pv, // points de vie
       statut: null,  // brûlure, poison… (voir statuts.js)
       ralentissement: null, // sécrétion (voir ralentir dans statuts.js)
     };
   });
+}
+
+// L'équipe d'une nouvelle partie : les Pokémon d'EQUIPE_DE_DEPART (reglages.js), pris dans pokemons (creerPokemons), dans cet ordre.
+// Ce sont les mêmes objets : un Pokémon blessé dans l'équipe l'est aussi dans pokemons.
+function creerEquipe() {
+  const liste = EQUIPE_DE_DEPART.map((id) => pokemons.find((p) => p.espece.id === id));
+  if (liste.includes(undefined)) {
+    console.warn("EQUIPE_DE_DEPART contient un Pokémon qui n'est pas dans POKEMON_JOUABLES (reglages.js) : il est ignoré.");
+  }
+  return liste.filter(Boolean);
+}
+
+// Les Pokémon en réserve : ceux qui ne sont pas dans l'équipe, dans l'ordre de POKEMON_JOUABLES
+function reserve() {
+  return pokemons.filter((p) => !equipe.includes(p));
 }
 
 // La hitbox d'un Pokémon de cette espèce posé sur une case :
@@ -311,10 +326,10 @@ function remettreEnForme(p) {
   p.ralentissement = null;
 }
 
-// Au centre Pokémon : toute l'équipe est remise en pleine forme, K.O. compris.
-// Si elle l'est déjà, rien ne se passe : le Pokémon peut rester devant le centre sans être soigné en boucle.
+// Au centre Pokémon : tous les Pokémon, ceux de l'équipe et ceux de la réserve, sont remis en pleine forme, K.O. compris.
+// S'ils le sont déjà, rien ne se passe : le Pokémon peut rester devant le centre sans être soigné en boucle.
 function soignerEquipe() {
-  const aSoigner = equipe.filter((p) => p.pv < p.espece.pv || p.statut || p.ralentissement);
+  const aSoigner = pokemons.filter((p) => p.pv < p.espece.pv || p.statut || p.ralentissement);
   if (aSoigner.length === 0) return;
   aSoigner.forEach(remettreEnForme);
   ajouterTexte(joueur.x + joueur.l / 2, joueur.y - 10, "Soigné !", COULEUR_SOIN);

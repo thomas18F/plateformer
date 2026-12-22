@@ -25,7 +25,7 @@ const TAILLE_CENTRE_POKEMON = { l: 160, h: 112 }; // hitbox d'un centre Pokémon
 const DUREE_INVINCIBILITE = 2; // secondes pendant lesquelles rien ne blesse le Pokémon qui vient d'entrer en jeu (après un K.O.) ou de réapparaître (après une chute)
 
 // Le Pokédex : tous les Pokémon du jeu.
-// Les ennemis des niveaux (champ « nom » dans niveau.js) et les Pokémon du joueur (EQUIPE_JOUEUR, plus bas) en viennent.
+// Les ennemis des niveaux (champ « nom » dans niveau.js) et les Pokémon du joueur (POKEMON_JOUABLES, plus bas) en viennent.
 //   nom     : le nom affiché dans le jeu (« Vas-y Salamèche ! », l'équipe dans le bandeau…)
 //   l, h    : taille de la hitbox en px (une case = 32 px)
 //   pv      : points de vie au départ
@@ -354,19 +354,21 @@ const MULTIPLICATEURS_METEO = {
 // Contrôles du joueur
 // Une même touche peut servir à deux actions qui ne se font jamais sur le même écran :
 // N lance une nouvelle partie sur l'écran titre, et utilise la baie prine pendant le jeu.
+// La pause, elle, est sur Échap (voir actionsDeLaTouche dans clavier.js).
 const TOUCHES_JOUEUR = {
   gauche: "arrowleft", droite: "arrowright", saut: "arrowup",
   capacite1: "x", capacite2: "c", capacite3: "v",
   objet1: "b", objet2: "n",
-  carte: "m", entree: "enter", pause: "p", nouvellePartie: "n",
+  carte: "m", equipe: "p", entree: "enter", nouvellePartie: "n",
 };
 
-// L'équipe du joueur : ses Pokémon, dans l'ordre où ils entrent en jeu.
-// Le premier commence. Quand le Pokémon en jeu est K.O., le suivant prend sa place (voir finDeVie dans joueur.js) ;
-// la partie est perdue quand ils sont tous K.O. Un centre Pokémon soigne toute l'équipe, K.O. compris.
+// Les Pokémon du joueur : tous ceux qu'il peut mettre dans son équipe.
+// Seuls ceux de l'équipe vont dans les niveaux ; les autres attendent en réserve.
+// On change l'équipe sur l'écran des Pokémon (touche P), devant un centre Pokémon (voir ecran-equipe.js).
 //   pokemon   : un id du POKEDEX : sa taille, ses PV, ses types et son dessin viennent de sa fiche
-//   capacites : ses capacités (des id de CAPACITES), chacune attribuée à une touche (une action de TOUCHES_JOUEUR)
-const EQUIPE_JOUEUR = [
+//   capacites : ses capacités (des id de CAPACITES), chacune attribuée à une touche (une action de TOUCHES_JOUEUR).
+//               Autant qu'on veut, de 1 à 3 : un Pokémon qui n'en a qu'une n'a que la touche X.
+const POKEMON_JOUABLES = [
   {
     pokemon: "tiplouf",
     capacites: [
@@ -391,7 +393,20 @@ const EQUIPE_JOUEUR = [
       { action: "capacite3", capacite: "charge" },
     ],
   },
+  {
+    pokemon: "arcko",
+    capacites: [
+      { action: "capacite1", capacite: "balle-graine" },
+    ],
+  },
 ];
+
+// L'équipe au début d'une partie : des id de POKEMON_JOUABLES, dans l'ordre où ils entrent en jeu.
+// Les autres Pokémon jouables commencent en réserve. Les échanges gardent toujours ce nombre de Pokémon dans l'équipe.
+// Le premier commence. Quand le Pokémon en jeu est K.O., le suivant prend sa place (voir finDeVie dans joueur.js) ;
+// la partie est perdue quand ils sont tous K.O. Un centre Pokémon soigne tous les Pokémon, K.O. compris.
+// (Pour l'instant, l'équipe n'est pas sauvegardée : recharger la page la remet comme ici.)
+const EQUIPE_DE_DEPART = ["tiplouf", "onix", "salameche"];
 
 // Les objets du sac, chacun avec sa touche (une action de TOUCHES_JOUEUR). Le code est dans objets.js.
 // Le sac est commun à toute l'équipe : l'objet sert au Pokémon en jeu.

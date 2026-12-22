@@ -31,9 +31,13 @@ function mettreAJour(dt) {
     case "carte":
       majCarte();
       break;
+    case "equipe":
+      majEcranEquipe();
+      break;
     case "jeu":
       if (appuye.pause) { etat = "pause"; break; }
       if (appuye.carte) { etat = "carte"; break; } // le niveau attend, comme en pause : on le reprend là où on en était
+      if (appuye.equipe && !joueur.mort) { ouvrirEcranEquipe(); break; } // pareil pour l'écran des Pokémon (ecran-equipe.js)
       if (!joueur.mort) chrono += dt;
       majNiveau(dt, true);
       break;
@@ -67,6 +71,10 @@ function dessiner() {
 
   if (etat === "carte") {
     dessinerCarte(); // la carte du monde prend tout l'écran
+    return;
+  }
+  if (etat === "equipe") {
+    dessinerEcranEquipe(); // l'écran des Pokémon aussi
     return;
   }
 
@@ -116,6 +124,7 @@ function boucle(maintenant) {
 }
 
 // ---------- C'est parti ! ----------
+pokemons = creerPokemons();
 equipe = creerEquipe(); // derrière l'écran titre : le niveau 1, avec le premier Pokémon de l'équipe
 sac = creerSac();       // le bandeau montre déjà les objets (pour l'instant, le sac n'est pas sauvegardé)
 chargerNiveau();        // (qui écrit aussi ses capacités dans le petit texte sous le jeu)

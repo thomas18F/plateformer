@@ -35,14 +35,20 @@ function dessinerEquipe() {
   });
 }
 
-// Les capacités du Pokémon en jeu, dans l'ordre d'EQUIPE_JOUEUR : pour chacune, sa fiche de CAPACITES et sa touche
-function capacitesDuJoueur() {
-  return joueur.capacites
+// Les capacités d'un Pokémon du joueur, dans l'ordre de POKEMON_JOUABLES : pour chacune, sa fiche de CAPACITES et sa touche.
+// Sert aussi à l'écran des Pokémon (ecran-equipe.js), pour ceux qui ne sont pas en jeu.
+function capacitesDe(p) {
+  return p.capacites
     .map((attribution) => ({
       capacite: CAPACITES.find((c) => c.id === attribution.capacite),
       touche: TOUCHES_JOUEUR[attribution.action],
     }))
     .filter((a) => a.capacite);
+}
+
+// Les capacités du Pokémon en jeu
+function capacitesDuJoueur() {
+  return capacitesDe(joueur);
 }
 
 // « X : Pistolet à eau », « C : Sécrétion »… : chaque capacité du Pokémon avec sa touche et son nom de CAPACITES.
@@ -186,7 +192,7 @@ function dessinerEcran() {
     lignes([
       "← → : se déplacer       Espace ou ↑ : sauter (reste appuyé pour sauter plus haut)",
       [...touchesDesCapacites(), "M : voir la carte"].join("     "),
-      touchesDesObjets().join("     "),
+      [...touchesDesObjets(), `${TOUCHES_JOUEUR.equipe.toUpperCase()} : tes Pokémon`].join("     "),
       astuceEcrasement(), // rien si le Pokémon n'a pas l'écrasement
       `Ton équipe : ${equipe.map((p) => p.espece.nom).join(", ")}. Quand l'un est K.O., le suivant prend sa place.`,
       `Tape les blocs dorés par en dessous et va jusqu'au bout des ${NIVEAUX.length} niveaux !`,
@@ -198,7 +204,7 @@ function dessinerEcran() {
     } else invite("Appuie sur Entrée pour jouer");
   } else if (etat === "pause") {
     titre("Pause", "#fff");
-    lignes(["P ou Entrée pour reprendre"], 250);
+    lignes(["Échap ou Entrée pour reprendre"], 250);
   } else if (etat === "victoire") {
     // Seulement après le dernier niveau : entre deux niveaux, c'est la transition (transition.js)
     titre("Bravo, tu as fini le jeu !", "#7dff9a");
